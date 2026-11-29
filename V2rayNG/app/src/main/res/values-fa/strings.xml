@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">v2rayPLC</string>
     <string name="app_widget_name">تعویض</string>
     <string name="app_tile_name">تعویض</string>
     <string name="app_tile_first_use">برای اولین استفاده از این قابلیت، لطفاً ابتدا از داخل برنامه یک سرور اضافه کنید</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">برای بروزرسانی، صفحه را به پایین بکشید!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">سرویس v2rayNG</string>
+    <string name="notification_channel_service">سرویس v2rayPLC</string>
     <string name="notification_channel_subscription_updates">به‌روزرسانی اشتراک‌ها</string>
     <string name="notification_channel_connection_checks">بررسی اتصال</string>
     <string name="notification_action_stop_v2ray">توقف</string>
@@ -46,6 +46,7 @@
     <string name="menu_item_import_config_manually_wireguard">افزودن [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">افزودن [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">افزودن [MASQUE]</string>
+    <string name="menu_item_import_config_manually_naive">افزودن [NaiveProxy]</string>
     <string name="confirm_delete_visible_profiles">آیا مطمئن هستید که می‌خواهید همه پروفایل‌های نمایش‌داده‌شده را حذف کنید؟</string>
     <string name="confirm_delete_duplicate_profiles">آیا مطمئن هستید که می‌خواهید همه پروفایل‌های تکراری نمایش‌داده‌شده را حذف کنید؟</string>
     <string name="confirm_delete_invalid_profiles">لطفاً ابتدا پروفایل‌ها را آزمایش کنید. آیا مطمئن هستید که می‌خواهید همه پروفایل‌های نامعتبر نمایش‌داده‌شده را حذف کنید؟</string>
@@ -593,4 +594,9 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">متصل است</string>
+    <!-- naive-proxy seam: advanced NaiveProxy option labels -->
+    <string name="server_lab_naive_extra_headers">هدرهای اضافی (جداشده با CRLF)</string>
+    <string name="server_lab_naive_host_resolver">قواعد resolver میزبان</string>
+    <string name="server_lab_naive_concurrency">همروندی ناامن</string>
+    <string name="server_lab_naive_concurrency_hint">توصیه ۲؛ بیش از ۴ نباشد</string>
 </resources>

@@ -25,6 +25,7 @@ import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
+import com.v2ray.ang.naive.NaiveProxy
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
@@ -153,6 +154,8 @@ object CoreServiceManager {
         if (dialerAddr.isNotNullEmpty()) {
             CoreNativeManager.reconcileBrowserDialer(dialerAddr)
         }
+        // naive-proxy seam: bring up the naive companion before the core connects to it.
+        NaiveProxy.startCompanion(service)
         coreController.startLoop(result.content, tunFd)
 
         if (!isRunning()) {
@@ -206,6 +209,9 @@ object CoreServiceManager {
                 }
             }
         }
+
+        // naive-proxy seam: stop the naive companion alongside the core.
+        NaiveProxy.stopCompanion()
 
         // Close existing browser dialer
         CoreNativeManager.reconcileBrowserDialer("")

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
-    <string name="app_widget_name">v2rayNG</string>
-    <string name="app_tile_name">v2rayNG</string>
+    <string name="app_name" translatable="false">v2rayPLC</string>
+    <string name="app_widget_name">v2rayPLC</string>
+    <string name="app_tile_name">v2rayPLC</string>
     <string name="app_tile_first_use">Добавьте профиль в приложении перед использованием этой функции.</string>
     <string name="navigation_drawer_open">Открыть панель навигации</string>
     <string name="navigation_drawer_close">Закрыть панель навигации</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Потяните вниз для обновления!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">Служба v2rayNG</string>
+    <string name="notification_channel_service">Служба v2rayPLC</string>
     <string name="notification_channel_subscription_updates">Обновления подписок</string>
     <string name="notification_channel_connection_checks">Проверки соединения</string>
     <string name="notification_action_stop_v2ray">Остановить</string>
@@ -46,6 +46,7 @@
     <string name="menu_item_import_config_manually_wireguard">Добавить WireGuard</string>
     <string name="menu_item_import_config_manually_hysteria2">Добавить Hysteria2</string>
     <string name="menu_item_import_config_manually_masque">Добавить MASQUE</string>
+    <string name="menu_item_import_config_manually_naive">Добавить NaiveProxy</string>
     <string name="confirm_delete_visible_profiles">Удалить все отображаемые профили?</string>
     <string name="confirm_delete_duplicate_profiles">Удалить все отображаемые дубликаты профилей?</string>
     <string name="confirm_delete_invalid_profiles">Выполните проверку перед удалением! Удалить все отображаемые нерабочие профили?</string>
@@ -95,6 +96,11 @@
     <string name="server_lab_security3">Безопасность</string>
     <string name="server_lab_id4">Пароль (необязательно)</string>
     <string name="server_lab_security4">Пользователь (необязательно)</string>
+    <!-- naive-proxy seam: advanced NaiveProxy option labels -->
+    <string name="server_lab_naive_extra_headers">Доп. заголовки (через CRLF)</string>
+    <string name="server_lab_naive_host_resolver">Правила host-resolver</string>
+    <string name="server_lab_naive_concurrency">Небезопасная многопоточность</string>
+    <string name="server_lab_naive_concurrency_hint">Рекомендуется 2; не более 4</string>
     <string name="server_lab_encryption">Шифрование</string>
     <string name="server_lab_flow">Режим потока (flow)</string>
     <string name="server_lab_public_key">Открытый ключ</string>

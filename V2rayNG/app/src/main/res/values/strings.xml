@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">v2rayPLC</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Please pull down to refresh!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">v2rayNG service</string>
+    <string name="notification_channel_service">v2rayPLC service</string>
     <string name="notification_channel_subscription_updates">Subscription updates</string>
     <string name="notification_channel_connection_checks">Connection checks</string>
     <string name="notification_action_stop_v2ray">Stop</string>
@@ -46,6 +46,7 @@
     <string name="menu_item_import_config_manually_wireguard">Add [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">Add [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">Add [MASQUE]</string>
+    <string name="menu_item_import_config_manually_naive">Add [NaiveProxy]</string>
     <string name="confirm_delete_visible_profiles">Are you sure you want to delete all profiles currently shown?</string>
     <string name="confirm_delete_duplicate_profiles">Are you sure you want to delete all duplicate profiles currently shown?</string>
     <string name="confirm_delete_invalid_profiles">Please test the profiles first. Are you sure you want to delete all invalid profiles currently shown?</string>
@@ -95,6 +96,11 @@
     <string name="server_lab_security3">security</string>
     <string name="server_lab_id4">Password (optional)</string>
     <string name="server_lab_security4">User (optional)</string>
+    <!-- naive-proxy seam: advanced NaiveProxy option labels -->
+    <string name="server_lab_naive_extra_headers">Extra headers (CRLF-separated)</string>
+    <string name="server_lab_naive_host_resolver">Host resolver rules</string>
+    <string name="server_lab_naive_concurrency">Insecure concurrency</string>
+    <string name="server_lab_naive_concurrency_hint">Recommend 2; avoid more than 4</string>
     <string name="server_lab_encryption">encryption</string>
     <string name="server_lab_flow">flow</string>
     <string name="server_lab_public_key">PublicKey</string>

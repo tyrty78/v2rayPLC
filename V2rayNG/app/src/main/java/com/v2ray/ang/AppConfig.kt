@@ -230,6 +230,9 @@ object AppConfig {
     const val HYSTERIA2 = "hysteria2://"
     const val MASQUE = "masque://"
     const val HY2 = "hy2://"
+    // naive-proxy seam: NaiveProxy share-link schemes (transport is encoded in the scheme).
+    const val NAIVE = "naive+https://"
+    const val NAIVE_QUIC = "naive+quic://"
     const val V2RAYNFMTS = "v2rayn://"
 
     /** Give a good name to this, IDK*/

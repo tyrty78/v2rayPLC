@@ -122,6 +122,11 @@
             android:name=".ui.mobile.server.ServerMasqueActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <!-- naive-proxy seam -->
+        <activity
+            android:name=".ui.mobile.server.ServerNaiveActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.server.ServerCustomConfigActivity"
             android:exported="false"

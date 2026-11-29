@@ -146,6 +146,8 @@ class ServerUiState(
         val isWireguard = configType == EConfigType.WIREGUARD
         val isMasque = configType == EConfigType.MASQUE
         val isHysteria2 = configType == EConfigType.HYSTERIA2
+        // naive-proxy seam: NAIVE reuses username/headers fields (see docs/naiveproxy/DESIGN.md §5).
+        val isNaive = configType == EConfigType.NAIVE
         val isXdrive = network == NetworkType.XDRIVE.type
 
         return initialConfig.copy(
@@ -160,7 +162,7 @@ class ServerUiState(
                 else -> null
             },
             flow = if (isVless) flow else null,
-            username = if (isSocksOrHttp) username else null,
+            username = if (isSocksOrHttp || isNaive) username else null,
             secretKey = if (isWireguard || isMasque) secretKey else null,
             publicKey = when {
                 isWireguard || isMasque -> publicKey
@@ -188,7 +190,7 @@ class ServerUiState(
             authority = authority.nullIfBlank(),
             host = host,
             path = path,
-            headers = if (isMasque) headers.nullIfBlank() else null,
+            headers = if (isMasque || isNaive) headers.nullIfBlank() else null,
             xhttpExtra = xhttpExtra.nullIfBlank(),
             xdriveService = if (isXdrive) xdriveService.ifBlank { XDRIVE_SERVICE_GOOGLE_DRIVE } else null,
             xdriveSecrets = if (isXdrive) xdriveSecrets.nullIfBlank() else null,

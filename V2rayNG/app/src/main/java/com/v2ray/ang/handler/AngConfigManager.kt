@@ -24,6 +24,7 @@ import com.v2ray.ang.fmt.V2rayNFmt
 import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
+import com.v2ray.ang.naive.NaiveFmt
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -53,6 +54,9 @@ object AngConfigManager {
             EConfigType.HYSTERIA2.protocolScheme to Hysteria2Fmt::parse,
             EConfigType.MASQUE.protocolScheme to MasqueFmt::parse,
             AppConfig.HY2 to Hysteria2Fmt::parse,
+            // naive-proxy seam: both transports share one parser; scheme carries the transport.
+            AppConfig.NAIVE to NaiveFmt::parse,
+            AppConfig.NAIVE_QUIC to NaiveFmt::parse,
         )
     }
 
@@ -169,6 +173,8 @@ object AngConfigManager {
                 EConfigType.WIREGUARD -> WireguardFmt.toUri(config)
                 EConfigType.HYSTERIA2 -> Hysteria2Fmt.toUri(config)
                 EConfigType.MASQUE -> MasqueFmt.toUri(config)
+                // naive-proxy seam: NaiveFmt.toUri returns the full URI (scheme is transport-dependent).
+                EConfigType.NAIVE -> NaiveFmt.toUri(config)
                 else -> {}
             }
         } catch (e: Exception) {
