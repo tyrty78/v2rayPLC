@@ -39,6 +39,8 @@
         android:minSdkVersion="34" />
     <!-- <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /> -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- csqtt-proxy seam: launch the manual captcha WebView from the background. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
@@ -132,6 +134,21 @@
             android:name=".ui.mobile.server.ServerTrustTunnelActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <!-- olcrtc-proxy seam -->
+        <activity
+            android:name=".ui.mobile.server.ServerOlcActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <!-- csqtt-proxy seam -->
+        <activity
+            android:name=".ui.mobile.server.ServerCsqttActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".csqtt.CsqttCaptchaActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop" />
         <activity
             android:name=".ui.mobile.server.ServerCustomConfigActivity"
             android:exported="false"
@@ -230,6 +247,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="tt" />
+            </intent-filter>
+            <!-- olcrtc-proxy seam: olcrtc://<auth>?<transport>@<room>#<key> deep links. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="olcrtc" />
+            </intent-filter>
+            <!-- csqtt-proxy seam: csqtt://<peer>?<params>#<remarks> deep links. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="csqtt" />
             </intent-filter>
         </activity>
         <activity

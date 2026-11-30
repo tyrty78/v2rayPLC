@@ -25,7 +25,13 @@ class UrlSchemeViewModel(application: Application) : BaseViewModel(application) 
             val text = when (source.action) {
                 Intent.ACTION_SEND -> source.getStringExtra(Intent.EXTRA_TEXT).takeIf { source.type == "text/plain" }
                 // trusttunnel-proxy seam: tt://?<payload> carries the config in the URI itself.
-                Intent.ACTION_VIEW -> if (uri?.scheme.equals("tt", ignoreCase = true)) {
+                // olcrtc-proxy seam: olcrtc://<auth>?<transport>@<room>#<key> likewise.
+                // csqtt-proxy seam: csqtt://<peer>?<params>#<remarks> likewise.
+                Intent.ACTION_VIEW -> if (
+                    uri?.scheme.equals("tt", ignoreCase = true) ||
+                    uri?.scheme.equals("olcrtc", ignoreCase = true) ||
+                    uri?.scheme.equals("csqtt", ignoreCase = true)
+                ) {
                     source.dataString
                 } else when (uri?.host) {
                     "install-config", "install-sub" -> uri.getQueryParameter("url")

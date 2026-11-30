@@ -25,6 +25,8 @@ import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
 import com.v2ray.ang.naive.NaiveFmt
+import com.v2ray.ang.olcrtc.OlcFmt
+import com.v2ray.ang.csqtt.CsqttFmt
 import com.v2ray.ang.trusttunnel.TtFmt
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
@@ -60,6 +62,10 @@ object AngConfigManager {
             AppConfig.NAIVE_QUIC to NaiveFmt::parse,
             // trusttunnel-proxy seam
             AppConfig.TRUSTTUNNEL to TtFmt::parse,
+            // olcrtc-proxy seam
+            AppConfig.OLCRTC to OlcFmt::parse,
+            // csqtt-proxy seam
+            AppConfig.CSQTT to CsqttFmt::parse,
         )
     }
 
@@ -180,6 +186,10 @@ object AngConfigManager {
                 EConfigType.NAIVE -> NaiveFmt.toUri(config)
                 // trusttunnel-proxy seam: TtFmt.toUri returns the query part; protocolScheme prepends "tt://".
                 EConfigType.TRUSTTUNNEL -> TtFmt.toUri(config)
+                // olcrtc-proxy seam: OlcFmt.toUri returns the part after "olcrtc://".
+                EConfigType.OLCRTC -> OlcFmt.toUri(config)
+                // csqtt-proxy seam: CsqttFmt.toUri returns the part after "csqtt://".
+                EConfigType.CSQTT -> CsqttFmt.toUri(config)
                 else -> {}
             }
         } catch (e: Exception) {

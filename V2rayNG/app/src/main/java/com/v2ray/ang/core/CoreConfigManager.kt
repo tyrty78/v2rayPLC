@@ -19,6 +19,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.naive.NaiveRuntime
+import com.v2ray.ang.olcrtc.OlcRuntime
 import com.v2ray.ang.trusttunnel.TtRuntime
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
@@ -41,6 +42,8 @@ object CoreConfigManager {
             NaiveRuntime.reset()
             // trusttunnel-proxy seam: clear staged TrustTunnel endpoints likewise.
             TtRuntime.reset()
+            // olcrtc-proxy seam: clear staged olcrtc endpoints likewise.
+            OlcRuntime.reset()
             val configContext = CoreConfigContextBuilder.build(context, guid)
                 ?: return ConfigResult(
                     status = false,
@@ -216,9 +219,10 @@ object CoreConfigManager {
         configureLocalDns(configContext, v2rayConfig)
         configureRootModeDns(v2rayConfig)
         // naive-proxy seam: UDP/DNS routing for TCP-only naive hops.
+        // olcrtc-proxy seam: olcrtc is TCP-only too (SOCKS CONNECT), same gate.
         applyNaiveUdpRouting(
             naiveActive = configContext.resolvedOutbounds.firstOrNull()?.resolvedEntries
-                ?.any { it.profile.configType == EConfigType.NAIVE } == true,
+                ?.any { isTcpOnlyProxyType(it.profile.configType) } == true,
             remoteDns = SettingsManager.getRemoteDnsServers(),
             v2rayConfig = v2rayConfig,
         )
@@ -741,8 +745,17 @@ object CoreConfigManager {
     }
 
     /**
+     * True for proxy types whose local hop tunnels TCP only and therefore needs the
+     * naive-style UDP/DNS routing workaround. TrustTunnel tunnels UDP itself and is
+     * deliberately excluded.
+     */
+    internal fun isTcpOnlyProxyType(type: EConfigType): Boolean =
+        type == EConfigType.NAIVE || type == EConfigType.OLCRTC
+
+    /**
      * NaiveProxy tunnels TCP only (HTTP CONNECT); UDP datagrams cannot traverse a
-     * naive hop. When the primary outbound chain contains NAIVE:
+     * naive hop. olcrtc is TCP-only as well (SOCKS5 CONNECT, no UDP ASSOCIATE), so
+     * the same routing applies when the primary outbound chain contains NAIVE or OLCRTC:
      *  - hijack port 53 into the core DNS module (as configureLocalDns /
      *    configureRootModeDns do) regardless of the local-DNS toggle, so app DNS
      *    is answered by the core instead of dying as raw UDP in the naive hop;

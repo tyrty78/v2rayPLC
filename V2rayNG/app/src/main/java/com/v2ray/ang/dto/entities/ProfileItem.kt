@@ -101,6 +101,43 @@ data class ProfileItem(
     var ttCertificate: String? = null,
     var ttDnsUpstreams: String? = null,
     var ttSubscriptionUrl: String? = null,
+
+    // olcrtc-proxy seam: olcrtc endpoint fields (nullable, backward-compatible gson).
+    // server/serverPort hold the room URL host (display only); olcRoom is the canonical
+    // room id/URL, olcKey the 64-hex shared key. See docs/olcrtc/DESIGN.md.
+    var olcAuth: String? = null,
+    var olcTransport: String? = null,
+    var olcRoom: String? = null,
+    var olcKey: String? = null,
+    var olcToken: String? = null,
+    var olcDns: String? = null,
+    var olcVp8Fps: Int? = null,
+    var olcVp8Batch: Int? = null,
+    var olcSeiFps: Int? = null,
+    var olcSeiBatch: Int? = null,
+    var olcSeiFrag: Int? = null,
+    var olcSeiAckMs: Int? = null,
+
+    // csqtt-proxy seam: csqtt endpoint fields (nullable, backward-compatible gson).
+    // server/serverPort hold the peer host/port (display only); csqttPeer is the canonical
+    // server address:port, csqttVkHashes the VK call hashes, csqttPassword the tunnel secret.
+    // csqtt is a packet-level TUN tunnel. See docs/csqtt/DESIGN.md.
+    var csqttPeer: String? = null,
+    var csqttVkHashes: String? = null,
+    var csqttPassword: String? = null,
+    var csqttTurn: String? = null,
+    var csqttTurnPort: String? = null,
+    var csqttCustomTurnIps: String? = null,
+    var csqttWorkers: Int? = null,
+    var csqttObfs: String? = null,
+    var csqttTurnTransport: String? = null,
+    var csqttSrtpMode: String? = null,
+    var csqttFingerprint: String? = null,
+    var csqttClientIds: String? = null,
+    var csqttCaptchaMode: String? = null,
+    var csqttVkAuthMode: String? = null,
+    var csqttGeneration: Long? = null,
+    var csqttSalt: String? = null,
 ) {
 
     companion object {

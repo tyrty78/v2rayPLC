@@ -1,0 +1,142 @@
+package com.v2ray.ang.csqtt
+
+import com.v2ray.ang.dto.entities.ProfileItem
+
+/**
+ * One csqtt tunnel endpoint (a VK-call TURN/RTP tunnel). Unlike olcrtc/trusttunnel, csqtt
+ * is a packet-level tunnel: it owns the TUN device (fd handed over an abstract UDS) rather
+ * than exposing a local SOCKS hop. [vkHashes] and [password] carry secrets and must never
+ * be logged (AGENTS.md secret-redaction rule).
+ */
+data class CsqttEndpoint(
+    val peer: String,
+    val vkHashes: String,
+    val password: String,
+    val turn: String? = null,
+    val turnPort: String? = null,
+    val customTurnIps: String? = null,
+    val workers: Int = CsqttOptions.DEFAULT_WORKERS,
+    val obfs: String = CsqttOptions.DEFAULT_OBFS,
+    val turnTransport: String = CsqttOptions.DEFAULT_TURN_TRANSPORT,
+    val srtpMode: String = CsqttOptions.DEFAULT_SRTP_MODE,
+    val fingerprint: String = CsqttOptions.DEFAULT_FINGERPRINT,
+    val clientIds: String = CsqttOptions.DEFAULT_CLIENT_IDS,
+    val captchaMode: String = CsqttOptions.DEFAULT_CAPTCHA_MODE,
+    val vkAuthMode: String = CsqttOptions.DEFAULT_VK_AUTH_MODE,
+    val generation: Long? = null,
+    val salt: String? = null,
+)
+
+/**
+ * Maps a CSQTT profile to csqtt client CLI arguments and environment.
+ *
+ * csqtt tunnels raw IP packets through a VK-call TURN/RTP conference; the peer is the
+ * csqtt server address:port. The client runs in TUN mode (--tun-uds): v2rayNG hands it the
+ * VPN TUN fd over an abstract Unix socket, so Xray/hev do not read the TUN for this profile.
+ * The password is passed via the CSQTT_PASSWORD environment variable (never on the command
+ * line, never logged). See docs/csqtt/DESIGN.md.
+ */
+object CsqttOptions {
+    const val DEFAULT_WORKERS = 18
+    const val DEFAULT_OBFS = "unified"
+    const val DEFAULT_TURN_TRANSPORT = "udp"
+    const val DEFAULT_SRTP_MODE = "auto"
+    const val DEFAULT_FINGERPRINT = "firefox"
+    const val DEFAULT_CLIENT_IDS = "8202606,6287487"
+    const val DEFAULT_CAPTCHA_MODE = "auto"
+    const val DEFAULT_VK_AUTH_MODE = "vkcalls"
+
+    /** Abstract UDS name used to hand the TUN fd to the client (both sides controlled here). */
+    const val TUN_UDS_NAME = "v2rayng_csqtt_tun"
+
+    val TURN_TRANSPORTS = listOf("udp", "tcp_tls")
+    val SRTP_MODES = listOf("auto", "wrap-srtp", "dtls-srtp")
+    val OBFS_MODES = listOf("unified", "none")
+    val FINGERPRINTS = listOf("chrome", "edge", "firefox", "opera", "safari")
+    val CAPTCHA_MODES = listOf("auto", "rjs", "wv")
+    val VK_AUTH_MODES = listOf("vkcalls", "legacy")
+
+    fun peer(profile: ProfileItem): String = profile.csqttPeer.orEmpty().trim()
+    fun vkHashes(profile: ProfileItem): String = profile.csqttVkHashes.orEmpty().trim()
+    fun password(profile: ProfileItem): String = profile.csqttPassword.orEmpty()
+
+    fun workers(profile: ProfileItem): Int =
+        profile.csqttWorkers?.takeIf { it > 0 } ?: DEFAULT_WORKERS
+
+    fun obfs(profile: ProfileItem): String =
+        profile.csqttObfs?.takeIf { it in OBFS_MODES } ?: DEFAULT_OBFS
+
+    fun turnTransport(profile: ProfileItem): String =
+        profile.csqttTurnTransport?.takeIf { it in TURN_TRANSPORTS } ?: DEFAULT_TURN_TRANSPORT
+
+    fun srtpMode(profile: ProfileItem): String =
+        profile.csqttSrtpMode?.takeIf { it in SRTP_MODES } ?: DEFAULT_SRTP_MODE
+
+    fun fingerprint(profile: ProfileItem): String =
+        profile.csqttFingerprint?.takeIf { it in FINGERPRINTS } ?: DEFAULT_FINGERPRINT
+
+    fun clientIds(profile: ProfileItem): String =
+        profile.csqttClientIds?.takeIf { it.isNotBlank() } ?: DEFAULT_CLIENT_IDS
+
+    fun captchaMode(profile: ProfileItem): String =
+        profile.csqttCaptchaMode?.takeIf { it in CAPTCHA_MODES } ?: DEFAULT_CAPTCHA_MODE
+
+    fun vkAuthMode(profile: ProfileItem): String =
+        profile.csqttVkAuthMode?.takeIf { it in VK_AUTH_MODES } ?: DEFAULT_VK_AUTH_MODE
+
+    /** A profile without peer/VK-hashes/password cannot connect. */
+    fun canConnect(profile: ProfileItem): Boolean =
+        peer(profile).isNotEmpty() && vkHashes(profile).isNotEmpty() && password(profile).isNotEmpty()
+
+    fun endpoint(profile: ProfileItem): CsqttEndpoint = CsqttEndpoint(
+        peer = peer(profile),
+        vkHashes = vkHashes(profile),
+        password = password(profile),
+        turn = profile.csqttTurn?.takeIf { it.isNotBlank() },
+        turnPort = profile.csqttTurnPort?.takeIf { it.isNotBlank() },
+        customTurnIps = profile.csqttCustomTurnIps?.takeIf { it.isNotBlank() },
+        workers = workers(profile),
+        obfs = obfs(profile),
+        turnTransport = turnTransport(profile),
+        srtpMode = srtpMode(profile),
+        fingerprint = fingerprint(profile),
+        clientIds = clientIds(profile),
+        captchaMode = captchaMode(profile),
+        vkAuthMode = vkAuthMode(profile),
+        generation = profile.csqttGeneration?.takeIf { it > 0 },
+        salt = profile.csqttSalt?.takeIf { it.isNotBlank() },
+    )
+
+    /**
+     * Builds the client argv (excluding argv[0]). The password is NOT included here; it is
+     * supplied through the CSQTT_PASSWORD environment variable by [environment].
+     */
+    fun buildArgs(e: CsqttEndpoint, tunUdsName: String = TUN_UDS_NAME): List<String> = buildList {
+        add("--peer"); add(e.peer)
+        add("-n"); add(e.workers.toString())
+        add("--listen"); add("127.0.0.1:0")
+        add("--tun-uds"); add(tunUdsName)
+        add("--vk"); add(e.vkHashes)
+        add("--vk-hash-mode"); add("manual")
+        add("--fingerprint"); add(e.fingerprint)
+        add("--client-ids"); add(e.clientIds)
+        add("--obfs"); add(e.obfs)
+        add("--turn-transport"); add(e.turnTransport)
+        add("--srtp-mode"); add(e.srtpMode)
+        add("--vk-auth-mode"); add(e.vkAuthMode)
+        add("--captcha-mode"); add(e.captchaMode)
+        e.turn?.let { add("--turn"); add(it) }
+        e.turnPort?.let { add("--port"); add(it) }
+        e.customTurnIps?.let { add("--custom-turn-ips"); add(it) }
+        e.generation?.let { add("--gen"); add(it.toString()) }
+        e.salt?.let { add("--salt"); add(it) }
+    }
+
+    /** Environment for the client process. CSQTT_EVENTS=1 enables the structured event stream. */
+    fun environment(e: CsqttEndpoint, nativeLibraryDir: String): Map<String, String> = mapOf(
+        "CSQTT_PASSWORD" to e.password,
+        "CSQTT_EVENTS" to "1",
+        "LD_LIBRARY_PATH" to nativeLibraryDir,
+        "RAYON_NUM_THREADS" to "2",
+    )
+}

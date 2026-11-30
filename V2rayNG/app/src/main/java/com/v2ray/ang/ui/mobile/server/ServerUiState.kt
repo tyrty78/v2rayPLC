@@ -89,7 +89,37 @@ class ServerUiState(
     ttHasIpv6: Boolean = true,
     ttCertificate: String = "",
     ttDnsUpstreams: String = "",
-    ttSubscriptionUrl: String = ""
+    ttSubscriptionUrl: String = "",
+    // olcrtc-proxy seam
+    olcAuth: String = "",
+    olcTransport: String = "",
+    olcRoom: String = "",
+    olcKey: String = "",
+    olcToken: String = "",
+    olcDns: String = "",
+    olcVp8Fps: String = "",
+    olcVp8Batch: String = "",
+    olcSeiFps: String = "",
+    olcSeiBatch: String = "",
+    olcSeiFrag: String = "",
+    olcSeiAckMs: String = "",
+    // csqtt-proxy seam
+    csqttPeer: String = "",
+    csqttVkHashes: String = "",
+    csqttPassword: String = "",
+    csqttTurn: String = "",
+    csqttTurnPort: String = "",
+    csqttCustomTurnIps: String = "",
+    csqttWorkers: String = "",
+    csqttObfs: String = "",
+    csqttTurnTransport: String = "",
+    csqttSrtpMode: String = "",
+    csqttFingerprint: String = "",
+    csqttClientIds: String = "",
+    csqttCaptchaMode: String = "",
+    csqttVkAuthMode: String = "",
+    csqttGeneration: String = "",
+    csqttSalt: String = ""
 ) {
     var configType by mutableStateOf(configType)
     var remarks by mutableStateOf(remarks)
@@ -162,6 +192,38 @@ class ServerUiState(
     var ttDnsUpstreams by mutableStateOf(ttDnsUpstreams)
     var ttSubscriptionUrl by mutableStateOf(ttSubscriptionUrl)
 
+    // olcrtc-proxy seam
+    var olcAuth by mutableStateOf(olcAuth)
+    var olcTransport by mutableStateOf(olcTransport)
+    var olcRoom by mutableStateOf(olcRoom)
+    var olcKey by mutableStateOf(olcKey)
+    var olcToken by mutableStateOf(olcToken)
+    var olcDns by mutableStateOf(olcDns)
+    var olcVp8Fps by mutableStateOf(olcVp8Fps)
+    var olcVp8Batch by mutableStateOf(olcVp8Batch)
+    var olcSeiFps by mutableStateOf(olcSeiFps)
+    var olcSeiBatch by mutableStateOf(olcSeiBatch)
+    var olcSeiFrag by mutableStateOf(olcSeiFrag)
+    var olcSeiAckMs by mutableStateOf(olcSeiAckMs)
+
+    // csqtt-proxy seam
+    var csqttPeer by mutableStateOf(csqttPeer)
+    var csqttVkHashes by mutableStateOf(csqttVkHashes)
+    var csqttPassword by mutableStateOf(csqttPassword)
+    var csqttTurn by mutableStateOf(csqttTurn)
+    var csqttTurnPort by mutableStateOf(csqttTurnPort)
+    var csqttCustomTurnIps by mutableStateOf(csqttCustomTurnIps)
+    var csqttWorkers by mutableStateOf(csqttWorkers)
+    var csqttObfs by mutableStateOf(csqttObfs)
+    var csqttTurnTransport by mutableStateOf(csqttTurnTransport)
+    var csqttSrtpMode by mutableStateOf(csqttSrtpMode)
+    var csqttFingerprint by mutableStateOf(csqttFingerprint)
+    var csqttClientIds by mutableStateOf(csqttClientIds)
+    var csqttCaptchaMode by mutableStateOf(csqttCaptchaMode)
+    var csqttVkAuthMode by mutableStateOf(csqttVkAuthMode)
+    var csqttGeneration by mutableStateOf(csqttGeneration)
+    var csqttSalt by mutableStateOf(csqttSalt)
+
     var isRemarksError by mutableStateOf(false)
     var isAddressError by mutableStateOf(false)
     var isPortError by mutableStateOf(false)
@@ -179,6 +241,10 @@ class ServerUiState(
         val isNaive = configType == EConfigType.NAIVE
         // trusttunnel-proxy seam: TRUSTTUNNEL reuses username/password and adds tt* fields.
         val isTrustTunnel = configType == EConfigType.TRUSTTUNNEL
+        // olcrtc-proxy seam: OLCRTC keeps its endpoint in dedicated olc* fields.
+        val isOlc = configType == EConfigType.OLCRTC
+        // csqtt-proxy seam: CSQTT keeps its endpoint in dedicated csqtt* fields.
+        val isCsqtt = configType == EConfigType.CSQTT
         val isXdrive = network == NetworkType.XDRIVE.type
 
         return initialConfig.copy(
@@ -259,7 +325,37 @@ class ServerUiState(
             ttHasIpv6 = if (isTrustTunnel) ttHasIpv6 else null,
             ttCertificate = if (isTrustTunnel) ttCertificate.nullIfBlank() else null,
             ttDnsUpstreams = if (isTrustTunnel) ttDnsUpstreams.nullIfBlank() else null,
-            ttSubscriptionUrl = if (isTrustTunnel) ttSubscriptionUrl.nullIfBlank() else null
+            ttSubscriptionUrl = if (isTrustTunnel) ttSubscriptionUrl.nullIfBlank() else null,
+            // olcrtc-proxy seam
+            olcAuth = if (isOlc) olcAuth.nullIfBlank() else null,
+            olcTransport = if (isOlc) olcTransport.nullIfBlank() else null,
+            olcRoom = if (isOlc) olcRoom.nullIfBlank() else null,
+            olcKey = if (isOlc) olcKey.nullIfBlank() else null,
+            olcToken = if (isOlc) olcToken.nullIfBlank() else null,
+            olcDns = if (isOlc) olcDns.nullIfBlank() else null,
+            olcVp8Fps = if (isOlc) olcVp8Fps.toIntOrNull() else null,
+            olcVp8Batch = if (isOlc) olcVp8Batch.toIntOrNull() else null,
+            olcSeiFps = if (isOlc) olcSeiFps.toIntOrNull() else null,
+            olcSeiBatch = if (isOlc) olcSeiBatch.toIntOrNull() else null,
+            olcSeiFrag = if (isOlc) olcSeiFrag.toIntOrNull() else null,
+            olcSeiAckMs = if (isOlc) olcSeiAckMs.toIntOrNull() else null,
+            // csqtt-proxy seam
+            csqttPeer = if (isCsqtt) csqttPeer.nullIfBlank() else null,
+            csqttVkHashes = if (isCsqtt) csqttVkHashes.nullIfBlank() else null,
+            csqttPassword = if (isCsqtt) csqttPassword.nullIfBlank() else null,
+            csqttTurn = if (isCsqtt) csqttTurn.nullIfBlank() else null,
+            csqttTurnPort = if (isCsqtt) csqttTurnPort.nullIfBlank() else null,
+            csqttCustomTurnIps = if (isCsqtt) csqttCustomTurnIps.nullIfBlank() else null,
+            csqttWorkers = if (isCsqtt) csqttWorkers.toIntOrNull() else null,
+            csqttObfs = if (isCsqtt) csqttObfs.nullIfBlank() else null,
+            csqttTurnTransport = if (isCsqtt) csqttTurnTransport.nullIfBlank() else null,
+            csqttSrtpMode = if (isCsqtt) csqttSrtpMode.nullIfBlank() else null,
+            csqttFingerprint = if (isCsqtt) csqttFingerprint.nullIfBlank() else null,
+            csqttClientIds = if (isCsqtt) csqttClientIds.nullIfBlank() else null,
+            csqttCaptchaMode = if (isCsqtt) csqttCaptchaMode.nullIfBlank() else null,
+            csqttVkAuthMode = if (isCsqtt) csqttVkAuthMode.nullIfBlank() else null,
+            csqttGeneration = if (isCsqtt) csqttGeneration.toLongOrNull() else null,
+            csqttSalt = if (isCsqtt) csqttSalt.nullIfBlank() else null
         )
     }
 
@@ -335,7 +431,37 @@ class ServerUiState(
                 ttHasIpv6 = initialConfig.ttHasIpv6 ?: true,
                 ttCertificate = initialConfig.ttCertificate ?: "",
                 ttDnsUpstreams = initialConfig.ttDnsUpstreams ?: "",
-                ttSubscriptionUrl = initialConfig.ttSubscriptionUrl ?: ""
+                ttSubscriptionUrl = initialConfig.ttSubscriptionUrl ?: "",
+                // olcrtc-proxy seam
+                olcAuth = initialConfig.olcAuth ?: "",
+                olcTransport = initialConfig.olcTransport ?: "",
+                olcRoom = initialConfig.olcRoom ?: "",
+                olcKey = initialConfig.olcKey ?: "",
+                olcToken = initialConfig.olcToken ?: "",
+                olcDns = initialConfig.olcDns ?: "",
+                olcVp8Fps = initialConfig.olcVp8Fps?.toString() ?: "",
+                olcVp8Batch = initialConfig.olcVp8Batch?.toString() ?: "",
+                olcSeiFps = initialConfig.olcSeiFps?.toString() ?: "",
+                olcSeiBatch = initialConfig.olcSeiBatch?.toString() ?: "",
+                olcSeiFrag = initialConfig.olcSeiFrag?.toString() ?: "",
+                olcSeiAckMs = initialConfig.olcSeiAckMs?.toString() ?: "",
+                // csqtt-proxy seam
+                csqttPeer = initialConfig.csqttPeer ?: "",
+                csqttVkHashes = initialConfig.csqttVkHashes ?: "",
+                csqttPassword = initialConfig.csqttPassword ?: "",
+                csqttTurn = initialConfig.csqttTurn ?: "",
+                csqttTurnPort = initialConfig.csqttTurnPort ?: "",
+                csqttCustomTurnIps = initialConfig.csqttCustomTurnIps ?: "",
+                csqttWorkers = initialConfig.csqttWorkers?.toString() ?: "",
+                csqttObfs = initialConfig.csqttObfs ?: "",
+                csqttTurnTransport = initialConfig.csqttTurnTransport ?: "",
+                csqttSrtpMode = initialConfig.csqttSrtpMode ?: "",
+                csqttFingerprint = initialConfig.csqttFingerprint ?: "",
+                csqttClientIds = initialConfig.csqttClientIds ?: "",
+                csqttCaptchaMode = initialConfig.csqttCaptchaMode ?: "",
+                csqttVkAuthMode = initialConfig.csqttVkAuthMode ?: "",
+                csqttGeneration = initialConfig.csqttGeneration?.toString() ?: "",
+                csqttSalt = initialConfig.csqttSalt ?: ""
             )
 
         fun from(

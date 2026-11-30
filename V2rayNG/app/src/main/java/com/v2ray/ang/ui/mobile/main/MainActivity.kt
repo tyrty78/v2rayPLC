@@ -33,6 +33,8 @@ import com.v2ray.ang.ui.mobile.server.ServerHttpActivity
 import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
 import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
 import com.v2ray.ang.ui.mobile.server.ServerNaiveActivity
+import com.v2ray.ang.ui.mobile.server.ServerOlcActivity
+import com.v2ray.ang.ui.mobile.server.ServerCsqttActivity
 import com.v2ray.ang.ui.mobile.server.ServerTrustTunnelActivity
 import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
 import com.v2ray.ang.ui.mobile.server.ServerShadowsocksActivity
@@ -209,6 +211,10 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.NAIVE.value -> Intent(this, ServerNaiveActivity::class.java)
             // trusttunnel-proxy seam
             EConfigType.TRUSTTUNNEL.value -> Intent(this, ServerTrustTunnelActivity::class.java)
+            // olcrtc-proxy seam
+            EConfigType.OLCRTC.value -> Intent(this, ServerOlcActivity::class.java)
+            // csqtt-proxy seam
+            EConfigType.CSQTT.value -> Intent(this, ServerCsqttActivity::class.java)
             else -> Intent(this, ServerHttpActivity::class.java).apply {
                 putExtra("createConfigType", createConfigType)
             }
@@ -257,6 +263,10 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.NAIVE -> ServerNaiveActivity::class.java
             // trusttunnel-proxy seam
             EConfigType.TRUSTTUNNEL -> ServerTrustTunnelActivity::class.java
+            // olcrtc-proxy seam
+            EConfigType.OLCRTC -> ServerOlcActivity::class.java
+            // csqtt-proxy seam
+            EConfigType.CSQTT -> ServerCsqttActivity::class.java
             else -> ServerHttpActivity::class.java
         }
         val intent = Intent(this, activityClass).apply {

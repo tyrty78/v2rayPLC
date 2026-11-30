@@ -615,4 +615,36 @@
     <string name="server_lab_tt_certificate">گواهی (PEM)</string>
     <string name="server_lab_tt_dns_upstreams">DNS بالادست (جدا با کاما)</string>
     <string name="server_lab_tt_subscription_url">نشانی اشتراک (https)</string>
+    <!-- olcrtc-proxy seam -->
+    <string name="menu_item_import_config_manually_olcrtc">ٱووردن [OlcRTC]</string>
+    <string name="server_lab_olc_auth">ارائه‌دهنده (carrier)</string>
+    <string name="server_lab_olc_transport">ترابری</string>
+    <string name="server_lab_olc_room">شناسه / نشانی اتاق</string>
+    <string name="server_lab_olc_key">کلید رمزنگاری (64 هگز)</string>
+    <string name="server_lab_olc_token">توکن حساب WB Stream</string>
+    <string name="server_lab_olc_dns">سرور DNS (host:port)</string>
+    <string name="server_lab_olc_vp8_fps">VP8 FPS</string>
+    <string name="server_lab_olc_vp8_batch">اندازه دسته VP8</string>
+    <string name="server_lab_olc_sei_fps">SEI FPS</string>
+    <string name="server_lab_olc_sei_batch">اندازه دسته SEI</string>
+    <string name="server_lab_olc_sei_frag">اندازه قطعه SEI</string>
+    <string name="server_lab_olc_sei_ack">مهلت ACK SEI (میلی‌ثانیه)</string>
+    <!-- csqtt-proxy seam -->
+    <string name="menu_item_import_config_manually_csqtt">افزودن [CSQTT]</string>
+    <string name="server_lab_csqtt_peer">همتای سرور (نشانی:پورت)</string>
+    <string name="server_lab_csqtt_vk_hashes">هش‌های تماس VK (جدا شده با کاما)</string>
+    <string name="server_lab_csqtt_password">رمز تونل</string>
+    <string name="server_lab_csqtt_turn">سرور TURN (اختیاری)</string>
+    <string name="server_lab_csqtt_turn_port">پورت TURN (اختیاری)</string>
+    <string name="server_lab_csqtt_custom_turn_ips">IPهای TURN سفارشی (اختیاری)</string>
+    <string name="server_lab_csqtt_workers">تعداد ورکرها</string>
+    <string name="server_lab_csqtt_obfs">مبهم‌سازی</string>
+    <string name="server_lab_csqtt_turn_transport">انتقال TURN</string>
+    <string name="server_lab_csqtt_srtp_mode">حالت SRTP</string>
+    <string name="server_lab_csqtt_fingerprint">اثر انگشت TLS</string>
+    <string name="server_lab_csqtt_client_ids">شناسه‌های کلاینت VK</string>
+    <string name="server_lab_csqtt_captcha_mode">حالت کپچا</string>
+    <string name="server_lab_csqtt_vk_auth_mode">حالت احراز VK</string>
+    <string name="server_lab_csqtt_generation">شناسه نسل (اختیاری)</string>
+    <string name="server_lab_csqtt_salt">نمک نشست (اختیاری)</string>
 </resources>

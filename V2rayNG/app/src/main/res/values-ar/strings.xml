@@ -623,4 +623,36 @@
     <string name="server_lab_tt_certificate">الشهادة (PEM)</string>
     <string name="server_lab_tt_dns_upstreams">DNS المنبع (مفصولة بفواصل)</string>
     <string name="server_lab_tt_subscription_url">رابط الاشتراك (https)</string>
+    <!-- olcrtc-proxy seam -->
+    <string name="menu_item_import_config_manually_olcrtc">إضافة [OlcRTC]</string>
+    <string name="server_lab_olc_auth">المزوّد (carrier)</string>
+    <string name="server_lab_olc_transport">النقل</string>
+    <string name="server_lab_olc_room">معرّف / رابط الغرفة</string>
+    <string name="server_lab_olc_key">مفتاح التشفير (64 hex)</string>
+    <string name="server_lab_olc_token">رمز حساب WB Stream</string>
+    <string name="server_lab_olc_dns">خادم DNS (host:port)</string>
+    <string name="server_lab_olc_vp8_fps">VP8 FPS</string>
+    <string name="server_lab_olc_vp8_batch">حجم دفعة VP8</string>
+    <string name="server_lab_olc_sei_fps">SEI FPS</string>
+    <string name="server_lab_olc_sei_batch">حجم دفعة SEI</string>
+    <string name="server_lab_olc_sei_frag">حجم جزء SEI</string>
+    <string name="server_lab_olc_sei_ack">مهلة ACK SEI (مللي ثانية)</string>
+    <!-- csqtt-proxy seam -->
+    <string name="menu_item_import_config_manually_csqtt">إضافة [CSQTT]</string>
+    <string name="server_lab_csqtt_peer">نظير الخادم (العنوان:المنفذ)</string>
+    <string name="server_lab_csqtt_vk_hashes">تجزئات مكالمات VK (مفصولة بفواصل)</string>
+    <string name="server_lab_csqtt_password">كلمة مرور النفق</string>
+    <string name="server_lab_csqtt_turn">خادم TURN (اختياري)</string>
+    <string name="server_lab_csqtt_turn_port">منفذ TURN (اختياري)</string>
+    <string name="server_lab_csqtt_custom_turn_ips">عناوين TURN مخصصة (اختياري)</string>
+    <string name="server_lab_csqtt_workers">عدد العمال</string>
+    <string name="server_lab_csqtt_obfs">التمويه</string>
+    <string name="server_lab_csqtt_turn_transport">نقل TURN</string>
+    <string name="server_lab_csqtt_srtp_mode">وضع SRTP</string>
+    <string name="server_lab_csqtt_fingerprint">بصمة TLS</string>
+    <string name="server_lab_csqtt_client_ids">معرفات عميل VK</string>
+    <string name="server_lab_csqtt_captcha_mode">وضع الكابتشا</string>
+    <string name="server_lab_csqtt_vk_auth_mode">وضع مصادقة VK</string>
+    <string name="server_lab_csqtt_generation">معرف الجيل (اختياري)</string>
+    <string name="server_lab_csqtt_salt">ملح الجلسة (اختياري)</string>
 </resources>

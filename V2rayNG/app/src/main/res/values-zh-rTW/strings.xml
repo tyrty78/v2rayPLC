@@ -613,4 +613,36 @@
     <string name="server_lab_tt_certificate">憑證（PEM）</string>
     <string name="server_lab_tt_dns_upstreams">DNS 上游（逗號分隔）</string>
     <string name="server_lab_tt_subscription_url">訂閱連結（https）</string>
+    <!-- olcrtc-proxy seam -->
+    <string name="menu_item_import_config_manually_olcrtc">新增 [OlcRTC]</string>
+    <string name="server_lab_olc_auth">載體（驗證提供方）</string>
+    <string name="server_lab_olc_transport">傳輸方式</string>
+    <string name="server_lab_olc_room">房間 ID / URL</string>
+    <string name="server_lab_olc_key">加密金鑰（64 位十六進位）</string>
+    <string name="server_lab_olc_token">WB Stream 帳戶權杖</string>
+    <string name="server_lab_olc_dns">DNS 伺服器（host:port）</string>
+    <string name="server_lab_olc_vp8_fps">VP8 幀率</string>
+    <string name="server_lab_olc_vp8_batch">VP8 批次大小</string>
+    <string name="server_lab_olc_sei_fps">SEI 幀率</string>
+    <string name="server_lab_olc_sei_batch">SEI 批次大小</string>
+    <string name="server_lab_olc_sei_frag">SEI 分片大小</string>
+    <string name="server_lab_olc_sei_ack">SEI ACK 逾時（毫秒）</string>
+    <!-- csqtt-proxy seam -->
+    <string name="menu_item_import_config_manually_csqtt">新增 [CSQTT]</string>
+    <string name="server_lab_csqtt_peer">伺服器對端 (位址:連接埠)</string>
+    <string name="server_lab_csqtt_vk_hashes">VK 通話雜湊 (逗號分隔)</string>
+    <string name="server_lab_csqtt_password">隧道密碼</string>
+    <string name="server_lab_csqtt_turn">TURN 伺服器 (選填)</string>
+    <string name="server_lab_csqtt_turn_port">TURN 連接埠 (選填)</string>
+    <string name="server_lab_csqtt_custom_turn_ips">自訂 TURN IP (選填)</string>
+    <string name="server_lab_csqtt_workers">工作執行緒數</string>
+    <string name="server_lab_csqtt_obfs">混淆</string>
+    <string name="server_lab_csqtt_turn_transport">TURN 傳輸</string>
+    <string name="server_lab_csqtt_srtp_mode">SRTP 模式</string>
+    <string name="server_lab_csqtt_fingerprint">TLS 指紋</string>
+    <string name="server_lab_csqtt_client_ids">VK 用戶端 ID</string>
+    <string name="server_lab_csqtt_captcha_mode">驗證碼模式</string>
+    <string name="server_lab_csqtt_vk_auth_mode">VK 授權模式</string>
+    <string name="server_lab_csqtt_generation">世代 ID (選填)</string>
+    <string name="server_lab_csqtt_salt">工作階段鹽 (選填)</string>
 </resources>

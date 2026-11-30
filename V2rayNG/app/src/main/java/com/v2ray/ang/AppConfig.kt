@@ -235,6 +235,10 @@ object AppConfig {
     const val NAIVE_QUIC = "naive+quic://"
     // trusttunnel-proxy seam
     const val TRUSTTUNNEL = "tt://"
+    // olcrtc-proxy seam: olcrtc share-link scheme (olcrtc/docs/uri.md).
+    const val OLCRTC = "olcrtc://"
+    // csqtt-proxy seam: csqtt share-link scheme (docs/csqtt/DESIGN.md).
+    const val CSQTT = "csqtt://"
     const val V2RAYNFMTS = "v2rayn://"
 
     /** Give a good name to this, IDK*/

@@ -617,4 +617,36 @@
     <string name="server_lab_tt_certificate">Sertifikat (PEM)</string>
     <string name="server_lab_tt_dns_upstreams">DNS upstream-ləri (vergüllə)</string>
     <string name="server_lab_tt_subscription_url">Abunə URL-i (https)</string>
+    <!-- olcrtc-proxy seam -->
+    <string name="menu_item_import_config_manually_olcrtc">[OlcRTC] əlavə et</string>
+    <string name="server_lab_olc_auth">Provayder (carrier)</string>
+    <string name="server_lab_olc_transport">Nəqliyyat</string>
+    <string name="server_lab_olc_room">Otaq ID / URL</string>
+    <string name="server_lab_olc_key">Şifrələmə açarı (64 hex)</string>
+    <string name="server_lab_olc_token">WB Stream hesab tokeni</string>
+    <string name="server_lab_olc_dns">DNS serveri (host:port)</string>
+    <string name="server_lab_olc_vp8_fps">VP8 FPS</string>
+    <string name="server_lab_olc_vp8_batch">VP8 paket ölçüsü</string>
+    <string name="server_lab_olc_sei_fps">SEI FPS</string>
+    <string name="server_lab_olc_sei_batch">SEI paket ölçüsü</string>
+    <string name="server_lab_olc_sei_frag">SEI fraqment ölçüsü</string>
+    <string name="server_lab_olc_sei_ack">SEI ACK gözləmə müddəti (ms)</string>
+    <!-- csqtt-proxy seam -->
+    <string name="menu_item_import_config_manually_csqtt">Əlavə et [CSQTT]</string>
+    <string name="server_lab_csqtt_peer">Server peer (ünvan:port)</string>
+    <string name="server_lab_csqtt_vk_hashes">VK zəng hashləri (vergüllə)</string>
+    <string name="server_lab_csqtt_password">Tunel parolu</string>
+    <string name="server_lab_csqtt_turn">TURN serveri (istəyə bağlı)</string>
+    <string name="server_lab_csqtt_turn_port">TURN portu (istəyə bağlı)</string>
+    <string name="server_lab_csqtt_custom_turn_ips">Xüsusi TURN IP-ləri (istəyə bağlı)</string>
+    <string name="server_lab_csqtt_workers">İşçi sayı</string>
+    <string name="server_lab_csqtt_obfs">Obfuscation</string>
+    <string name="server_lab_csqtt_turn_transport">TURN nəqli</string>
+    <string name="server_lab_csqtt_srtp_mode">SRTP rejimi</string>
+    <string name="server_lab_csqtt_fingerprint">TLS barmaq izi</string>
+    <string name="server_lab_csqtt_client_ids">VK client ID-ləri</string>
+    <string name="server_lab_csqtt_captcha_mode">Captcha rejimi</string>
+    <string name="server_lab_csqtt_vk_auth_mode">VK auth rejimi</string>
+    <string name="server_lab_csqtt_generation">Nəsil ID (istəyə bağlı)</string>
+    <string name="server_lab_csqtt_salt">Sessiya duzu (istəyə bağlı)</string>
 </resources>

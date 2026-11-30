@@ -27,6 +27,11 @@ import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.naive.NaiveProxy
 import com.v2ray.ang.trusttunnel.TtProcess
+import com.v2ray.ang.olcrtc.OlcProcess
+import com.v2ray.ang.csqtt.CsqttAnchorConfig
+import com.v2ray.ang.csqtt.CsqttProcess
+import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.service.CoreVpnService
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
@@ -61,6 +66,15 @@ object CoreServiceManager {
 
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
     private var currentVpnInterface: ParcelFileDescriptor? = null
+
+    /**
+     * csqtt-proxy seam: the VPN service rebuilt its interface with the server-assigned tunnel
+     * config; keep the stored descriptor current so a network-handover reload hands the live
+     * fd (not the closed original) to the restarted csqtt client.
+     */
+    fun updateVpnInterface(pfd: ParcelFileDescriptor?) {
+        currentVpnInterface = pfd
+    }
 
     var serviceControl: SoftReference<ServiceControl>? = null
         set(value) {
@@ -133,6 +147,13 @@ object CoreServiceManager {
         val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
+        // csqtt-proxy seam: csqtt is a packet-level TUN tunnel that owns the VPN interface;
+        // Xray runs only as a lifecycle anchor (no tun inbound, tunFd=0). Branch before the
+        // normal config build so the SOCKS-hop machinery is not invoked for this profile.
+        if (config.configType == EConfigType.CSQTT) {
+            launchCsqttCore(service, config, vpnInterface, isReload)
+            return
+        }
         val result = CoreConfigManager.getV2rayConfig(service, guid)
         LogUtil.d(AppConfig.TAG, result.content)
         if (!result.status) {
@@ -159,6 +180,8 @@ object CoreServiceManager {
         NaiveProxy.startCompanion(service)
         // trusttunnel-proxy seam: bring up the TrustTunnel client(s) before the core connects.
         TtProcess.start(service)
+        // olcrtc-proxy seam: bring up the olcrtc client(s) before the core connects.
+        OlcProcess.start(service)
         coreController.startLoop(result.content, tunFd)
 
         if (!isRunning()) {
@@ -191,6 +214,39 @@ object CoreServiceManager {
     }
 
     /**
+     * csqtt-proxy seam: start the csqtt client (which owns the TUN fd handed over an abstract
+     * UDS) and run Xray with a minimal anchor config so the daemon remains the lifecycle
+     * authority for [isRunning], the foreground notification and the speed loop. The native
+     * core gets tunFd=0 so it does not also read the TUN. VPN mode is required.
+     */
+    @Throws(Exception::class)
+    private fun launchCsqttCore(
+        service: Service,
+        config: ProfileItem,
+        vpnInterface: ParcelFileDescriptor?,
+        isReload: Boolean,
+    ) {
+        if (vpnInterface == null) error("CSQTT requires VPN mode")
+        currentConfig = config
+        NotificationManager.showNotification(currentConfig)
+        // csqtt-proxy seam: the server assigns the tunnel IP/DNS at session setup (CONFIG
+        // event); the VPN-mode service rebuilds its interface with them and re-hands the fd.
+        CsqttProcess.start(service, config, vpnInterface) { cfg ->
+            (service as? CoreVpnService)?.rebuildCsqttInterface(cfg)
+        }
+        val anchorPort = Utils.findRandomFreePort()
+        coreController.startLoop(CsqttAnchorConfig.render(anchorPort), 0)
+        if (!isRunning()) {
+            error("Core failed to start")
+        }
+        if (!isReload) {
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
+        }
+        NotificationManager.startSpeedNotification()
+        LogUtil.i(AppConfig.TAG, "StartCore-Manager: CSQTT core started successfully")
+    }
+
+    /**
      * Stops the V2Ray core service.
      * Unregisters broadcast receivers, stops notifications, and shuts down plugins.
      * @return True if the core was stopped successfully, false otherwise.
@@ -217,6 +273,10 @@ object CoreServiceManager {
         NaiveProxy.stopCompanion()
         // trusttunnel-proxy seam: stop the TrustTunnel client(s) alongside the core.
         TtProcess.stop()
+        // olcrtc-proxy seam: stop the olcrtc client(s) alongside the core.
+        OlcProcess.stop()
+        // csqtt-proxy seam: stop the csqtt client alongside the core.
+        CsqttProcess.stop()
 
         // Close existing browser dialer
         CoreNativeManager.reconcileBrowserDialer("")

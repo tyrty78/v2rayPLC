@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
@@ -68,6 +69,20 @@ object LauncherManager {
         }
     }
 
+    /**
+     * True when a profile of this type must carry a connectable server address (URL or IP)
+     * before the core may start. OLCRTC tunnels through a carrier room: its server field holds
+     * the room URL host or a raw room id for display only, never a connectable endpoint, so the
+     * address gate must not reject it (a wbstream room id is a bare UUID). Real-ping uses
+     * OlcTestSupport, never tcping. See docs/olcrtc/DESIGN.md.
+     *
+     * CSQTT is a packet-level TUN tunnel: its server field holds the peer host for display
+     * only and the tunnel is owned by the csqtt client, so the address gate must not reject
+     * it either; real-ping is unsupported (no SOCKS hop). See docs/csqtt/DESIGN.md.
+     */
+    internal fun requiresConnectableServer(type: EConfigType): Boolean =
+        !type.isComplexType() && type != EConfigType.OLCRTC && type != EConfigType.CSQTT
+
     @Throws(Exception::class)
     private fun startContextService(context: Context) {
         // Note: isRunning check is removed here to avoid loading Native libraries in the UI process.
@@ -85,7 +100,7 @@ object LauncherManager {
                 error(context.getString(R.string.toast_config_file_invalid))
             }
 
-        if (!config.configType.isComplexType()
+        if (requiresConnectableServer(config.configType)
             && !Utils.isValidUrl(config.server)
             && !Utils.isPureIpAddress(config.server.orEmpty())
         ) {

@@ -23,6 +23,14 @@ enum class EConfigType(val value: Int, val protocolScheme: String) {
     // trusttunnel-proxy seam: fork-local stable id (111), outside upstream ranges. Single share
     // scheme "tt://"; TtFmt.toUri emits the query part and shareConfig prepends protocolScheme.
     TRUSTTUNNEL(111, AppConfig.TRUSTTUNNEL),
+    // olcrtc-proxy seam: fork-local stable id (112), outside upstream ranges. Single share
+    // scheme "olcrtc://"; OlcFmt.toUri emits the part after the scheme and shareConfig
+    // prepends protocolScheme.
+    OLCRTC(112, AppConfig.OLCRTC),
+    // csqtt-proxy seam: fork-local stable id (113), outside upstream ranges. Single share
+    // scheme "csqtt://"; CsqttFmt.toUri emits the part after the scheme and shareConfig
+    // prepends protocolScheme. csqtt is a packet-level TUN tunnel (not a SOCKS hop).
+    CSQTT(113, AppConfig.CSQTT),
     POLICYGROUP(101, AppConfig.CUSTOM),
     PROXYCHAIN(102, AppConfig.CUSTOM),
     CUSTOM_OUTBOUND(103, AppConfig.CUSTOM);

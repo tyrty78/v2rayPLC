@@ -17,6 +17,9 @@ import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.contracts.Tun2SocksControl
 import com.v2ray.ang.core.CoreServiceManager
+import com.v2ray.ang.csqtt.CsqttProcess
+import com.v2ray.ang.csqtt.CsqttTunConfig
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
@@ -24,6 +27,11 @@ import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.root.RootLanSharing
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.launch
 import java.lang.ref.SoftReference
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -33,6 +41,12 @@ class CoreVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val isStartingLock = AtomicBoolean(false)
+
+    // csqtt-proxy seam: guards interface replacement against teardown; the rebuild job runs
+    // in this service-owned scope so stop/onDestroy can cancel pending work.
+    private val interfaceLock = Any()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var appliedCsqttConfig: CsqttTunConfig? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -55,6 +69,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     override fun onDestroy() {
         super.onDestroy()
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service destroyed")
+        serviceScope.coroutineContext.cancelChildren()
 
         // Ensure VPN interface is properly closed when the service is destroyed without
         // going through stopAllService() (e.g. when killed unexpectedly). isRunning is
@@ -299,10 +314,75 @@ class CoreVpnService : VpnService(), ServiceControl {
     }
 
     /**
+     * csqtt-proxy seam: rebuild the VPN interface with the server-assigned tunnel config.
+     *
+     * The csqtt server assigns the client IP (/32) and DNS servers at session setup and
+     * reports them in the CONFIG event; v2rayNG's default interface address/DNS are not
+     * routable by the server, so the interface built at start must be replaced. The new fd
+     * is handed to the running client over the same abstract UDS (its receiver keeps
+     * listening), then the old interface is closed. VPN-mode owned: only CoreVpnService
+     * establishes interfaces. Idempotent for an unchanged config (client restarts re-emit
+     * CONFIG with the same values).
+     */
+    fun rebuildCsqttInterface(config: CsqttTunConfig) {
+        serviceScope.launch {
+            val newInterface: ParcelFileDescriptor?
+            synchronized(interfaceLock) {
+                if (!isRunning) return@launch
+                if (config == appliedCsqttConfig) return@launch
+                val builder = Builder()
+                builder.setMtu(CsqttTunConfig.MTU)
+                builder.addAddress(config.clientIp, 32)
+                builder.addRoute("0.0.0.0", 0)
+                config.dnsServers.forEach { dns ->
+                    builder.addDnsServer(dns)
+                    builder.addRoute(dns, 32)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    builder.setMetered(false)
+                }
+                // Keep v2rayNG per-app proxy rules, including the self-exclusion the csqtt
+                // client (same UID) needs to reach the TURN servers outside the tunnel.
+                configurePerAppProxy(builder)
+                newInterface = try {
+                    builder.establish()
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "StartCore-VPN: CSQTT interface rebuild failed", e)
+                    null
+                }
+                if (newInterface == null) return@launch
+            }
+            val iface = newInterface ?: return@launch
+            val delivered = CsqttProcess.redeliverTunFd(iface)
+            synchronized(interfaceLock) {
+                if (!isRunning || !delivered) {
+                    // Teardown won the race, or the client refused the fd: drop the new one.
+                    try { iface.close() } catch (_: Exception) {}
+                    return@launch
+                }
+                val old = if (::mInterface.isInitialized) mInterface else null
+                mInterface = iface
+                appliedCsqttConfig = config
+                CoreServiceManager.updateVpnInterface(iface)
+                try { old?.close() } catch (_: Exception) {}
+            }
+            LogUtil.i(AppConfig.TAG, "StartCore-VPN: CSQTT interface rebuilt ip=${config.clientIp}")
+        }
+    }
+
+    /**
      * Runs the tun2socks process.
      * Starts the tun2socks process with the appropriate parameters.
      */
     private fun runTun2socks() {
+        // csqtt-proxy seam: the csqtt client owns the TUN device (fd handed over UDS by
+        // CsqttProcess), so hev-socks5-tunnel must not also read it for a CSQTT profile.
+        val selectedGuid = MmkvManager.getSelectServer()
+        val selectedConfig = selectedGuid?.let { MmkvManager.decodeServerConfig(it) }
+        if (selectedConfig?.configType == EConfigType.CSQTT) {
+            tun2SocksService = null
+            return
+        }
         if (SettingsManager.isUsingHevTun()) {
             tun2SocksService = TProxyService(
                 context = applicationContext,
@@ -323,7 +403,14 @@ class CoreVpnService : VpnService(), ServiceControl {
 //        val info = loadVpnNetworkInfo(configName, emptyInfo)!! + (lastNetworkInfo ?: emptyInfo)
 //        saveVpnNetworkInfo(configName, info)
         unlockStart()
-        isRunning = false
+        // csqtt-proxy seam: reject in-flight interface rebuilds before releasing resources,
+        // then cancel pending service work (a rebuild that already established drops its
+        // new interface when it sees isRunning == false under interfaceLock).
+        synchronized(interfaceLock) {
+            isRunning = false
+            appliedCsqttConfig = null
+        }
+        serviceScope.coroutineContext.cancelChildren()
 
         tun2SocksService?.stopTun2Socks()
         tun2SocksService = null
@@ -349,13 +436,15 @@ class CoreVpnService : VpnService(), ServiceControl {
                 LogUtil.w(AppConfig.TAG, "StartCore-VPN: Sleep interrupted", e)
             }
 
-            try {
-                if (::mInterface.isInitialized) {
-                    mInterface.close()
-                    LogUtil.i(AppConfig.TAG, "StartCore-VPN: VPN interface closed")
+            synchronized(interfaceLock) {
+                try {
+                    if (::mInterface.isInitialized) {
+                        mInterface.close()
+                        LogUtil.i(AppConfig.TAG, "StartCore-VPN: VPN interface closed")
+                    }
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to close interface", e)
                 }
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to close interface", e)
             }
         }
     }

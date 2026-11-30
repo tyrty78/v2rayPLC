@@ -615,4 +615,36 @@
     <string name="server_lab_tt_certificate">সার্টিফিকেট (PEM)</string>
     <string name="server_lab_tt_dns_upstreams">DNS আপস্ট্রিম (কমা দিয়ে)</string>
     <string name="server_lab_tt_subscription_url">সাবস্ক্রিপশন URL (https)</string>
+    <!-- olcrtc-proxy seam -->
+    <string name="menu_item_import_config_manually_olcrtc">[OlcRTC] যোগ করুন</string>
+    <string name="server_lab_olc_auth">প্রদানকারী (carrier)</string>
+    <string name="server_lab_olc_transport">ট্রান্সপোর্ট</string>
+    <string name="server_lab_olc_room">রুম ID / URL</string>
+    <string name="server_lab_olc_key">এনক্রিপশন কী (64 hex)</string>
+    <string name="server_lab_olc_token">WB Stream অ্যাকাউন্ট টোকেন</string>
+    <string name="server_lab_olc_dns">DNS সার্ভার (host:port)</string>
+    <string name="server_lab_olc_vp8_fps">VP8 FPS</string>
+    <string name="server_lab_olc_vp8_batch">VP8 ব্যাচ আকার</string>
+    <string name="server_lab_olc_sei_fps">SEI FPS</string>
+    <string name="server_lab_olc_sei_batch">SEI ব্যাচ আকার</string>
+    <string name="server_lab_olc_sei_frag">SEI ফ্র্যাগমেন্ট আকার</string>
+    <string name="server_lab_olc_sei_ack">SEI ACK টাইমআউট (ms)</string>
+    <!-- csqtt-proxy seam -->
+    <string name="menu_item_import_config_manually_csqtt">যোগ করুন [CSQTT]</string>
+    <string name="server_lab_csqtt_peer">সার্ভার পিয়ার (ঠিকানা:পোর্ট)</string>
+    <string name="server_lab_csqtt_vk_hashes">VK কল হ্যাশ (কমা দ্বারা পৃথক)</string>
+    <string name="server_lab_csqtt_password">টানেল পাসওয়ার্ড</string>
+    <string name="server_lab_csqtt_turn">TURN সার্ভার (ঐচ্ছিক)</string>
+    <string name="server_lab_csqtt_turn_port">TURN পোর্ট (ঐচ্ছিক)</string>
+    <string name="server_lab_csqtt_custom_turn_ips">কাস্টম TURN IP (ঐচ্ছিক)</string>
+    <string name="server_lab_csqtt_workers">ওয়ার্কার সংখ্যা</string>
+    <string name="server_lab_csqtt_obfs">অবফাস্কেশন</string>
+    <string name="server_lab_csqtt_turn_transport">TURN ট্রান্সপোর্ট</string>
+    <string name="server_lab_csqtt_srtp_mode">SRTP মোড</string>
+    <string name="server_lab_csqtt_fingerprint">TLS ফিঙ্গারপ্রিন্ট</string>
+    <string name="server_lab_csqtt_client_ids">VK ক্লায়েন্ট ID</string>
+    <string name="server_lab_csqtt_captcha_mode">ক্যাপচা মোড</string>
+    <string name="server_lab_csqtt_vk_auth_mode">VK অথ মোড</string>
+    <string name="server_lab_csqtt_generation">জেনারেশন ID (ঐচ্ছিক)</string>
+    <string name="server_lab_csqtt_salt">সেশন সল্ট (ঐচ্ছিক)</string>
 </resources>

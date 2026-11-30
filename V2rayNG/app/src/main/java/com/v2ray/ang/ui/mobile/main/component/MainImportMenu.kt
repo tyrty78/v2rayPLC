@@ -29,7 +29,11 @@ internal enum class ImportMenuAction(@StringRes val labelRes: Int, val action: M
     // naive-proxy seam
     Naive(R.string.menu_item_import_config_manually_naive, MainAction.ImportManually(EConfigType.NAIVE.value)),
     // trusttunnel-proxy seam
-    TrustTunnel(R.string.menu_item_import_config_manually_trusttunnel, MainAction.ImportManually(EConfigType.TRUSTTUNNEL.value))
+    TrustTunnel(R.string.menu_item_import_config_manually_trusttunnel, MainAction.ImportManually(EConfigType.TRUSTTUNNEL.value)),
+    // olcrtc-proxy seam
+    Olc(R.string.menu_item_import_config_manually_olcrtc, MainAction.ImportManually(EConfigType.OLCRTC.value)),
+    // csqtt-proxy seam
+    Csqtt(R.string.menu_item_import_config_manually_csqtt, MainAction.ImportManually(EConfigType.CSQTT.value))
 }
 
 enum class MainMoreMenuAction(@StringRes val labelRes: Int) {

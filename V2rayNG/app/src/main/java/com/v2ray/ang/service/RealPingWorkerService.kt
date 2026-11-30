@@ -12,6 +12,7 @@ import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.naive.NaiveTestSupport
 import com.v2ray.ang.trusttunnel.TtTestSupport
+import com.v2ray.ang.olcrtc.OlcTestSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -119,6 +120,15 @@ class RealPingWorkerService(
         if (config.configType == EConfigType.TRUSTTUNNEL) {
             return TtTestSupport.measureDelay(context, guid)
         }
+        // olcrtc-proxy seam: OLCRTC reaches its carrier room through a local SOCKS hop too.
+        if (config.configType == EConfigType.OLCRTC) {
+            return OlcTestSupport.measureDelay(context, guid)
+        }
+        // csqtt-proxy seam: CSQTT is a packet-level TUN tunnel with no SOCKS hop, so there
+        // is no outbound delay to measure; real-ping is unsupported for this profile.
+        if (config.configType == EConfigType.CSQTT) {
+            return retFailure
+        }
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2
             && config.configType != EConfigType.WIREGUARD
@@ -147,6 +157,16 @@ class RealPingWorkerService(
         val retFailure = -1L
 
         val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
+        // olcrtc-proxy seam: an olcrtc profile has no direct endpoint address (the room id
+        // is not a connectable host), so tcping is meaningless; real-ping measures it.
+        if (config.configType == EConfigType.OLCRTC) {
+            return retFailure
+        }
+        // csqtt-proxy seam: the peer host is display-only; the tunnel is owned by the csqtt
+        // client, so tcping is meaningless for this profile too.
+        if (config.configType == EConfigType.CSQTT) {
+            return retFailure
+        }
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2
             && config.configType != EConfigType.WIREGUARD
