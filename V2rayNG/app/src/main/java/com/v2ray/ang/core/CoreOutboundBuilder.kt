@@ -11,6 +11,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.naive.NaiveOutbound
+import com.v2ray.ang.trusttunnel.TtOutbound
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -36,6 +37,8 @@ object CoreOutboundBuilder {
             EConfigType.HTTP -> toOutboundHttp(profileItem)
             // naive-proxy seam: local SOCKS hop to the naive companion process.
             EConfigType.NAIVE -> NaiveOutbound.build(profileItem)
+            // trusttunnel-proxy seam: local SOCKS hop to the TrustTunnel client process.
+            EConfigType.TRUSTTUNNEL -> TtOutbound.build(profileItem)
             else -> null
         }
 

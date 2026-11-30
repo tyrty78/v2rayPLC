@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">添加 [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">添加 [MASQUE]</string>
     <string name="menu_item_import_config_manually_naive">添加 [NaiveProxy]</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">添加 [TrustTunnel]</string>
     <string name="confirm_delete_visible_profiles">确定要删除当前显示的所有配置吗？</string>
     <string name="confirm_delete_duplicate_profiles">确定要删除当前显示的所有重复配置吗？</string>
     <string name="confirm_delete_invalid_profiles">请先测试配置。确定要删除当前显示的所有无效配置吗？</string>
@@ -597,4 +599,18 @@
     <string name="server_lab_naive_host_resolver">Host 解析规则</string>
     <string name="server_lab_naive_concurrency">不安全并发数</string>
     <string name="server_lab_naive_concurrency_hint">建议 2；不超过 4</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">地址（address:port，逗号分隔）</string>
+    <string name="server_lab_tt_hostname">主机名（TLS）</string>
+    <string name="server_lab_tt_custom_sni">自定义 SNI</string>
+    <string name="server_lab_tt_client_random">客户端随机数（前缀[/掩码]）</string>
+    <string name="server_lab_tt_client_random_auth_key">客户端随机数认证密钥</string>
+    <string name="server_lab_tt_tls_profile">TLS 指纹</string>
+    <string name="server_lab_tt_upstream_protocol">上游协议</string>
+    <string name="server_lab_tt_anti_dpi">抗 DPI</string>
+    <string name="server_lab_tt_skip_verification">跳过证书验证</string>
+    <string name="server_lab_tt_has_ipv6">通过节点路由 IPv6</string>
+    <string name="server_lab_tt_certificate">证书（PEM）</string>
+    <string name="server_lab_tt_dns_upstreams">DNS 上游（逗号分隔）</string>
+    <string name="server_lab_tt_subscription_url">订阅链接（https）</string>
 </resources>

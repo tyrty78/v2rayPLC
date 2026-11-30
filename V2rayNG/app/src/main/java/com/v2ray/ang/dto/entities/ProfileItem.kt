@@ -84,6 +84,23 @@ data class ProfileItem(
     var proxyChainProfileList: List<String>? = null,
 
     var browserDialerMode: String? = null,
+
+    // trusttunnel-proxy seam: TrustTunnel endpoint fields (nullable, backward-compatible gson).
+    // username/password/server/serverPort are reused; ttAddresses is the canonical comma-separated
+    // address:port list (newline also accepted on input). See docs/trusttunnel/DESIGN.md.
+    var ttAddresses: String? = null,
+    var ttHostname: String? = null,
+    var ttCustomSni: String? = null,
+    var ttClientRandom: String? = null,
+    var ttClientRandomAuthKey: String? = null,
+    var ttTlsProfile: String? = null,
+    var ttUpstreamProtocol: String? = null,
+    var ttAntiDpi: Boolean? = null,
+    var ttSkipVerification: Boolean? = null,
+    var ttHasIpv6: Boolean? = null,
+    var ttCertificate: String? = null,
+    var ttDnsUpstreams: String? = null,
+    var ttSubscriptionUrl: String? = null,
 ) {
 
     companion object {

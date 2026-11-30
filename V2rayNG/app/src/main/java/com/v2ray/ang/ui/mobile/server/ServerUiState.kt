@@ -75,7 +75,21 @@ class ServerUiState(
     echConfigList: String = "",
     verifyPeerCertByName: String = "",
     pinnedCA256: String = "",
-    isFetchingCert: Boolean = false
+    isFetchingCert: Boolean = false,
+    // trusttunnel-proxy seam
+    ttAddresses: String = "",
+    ttHostname: String = "",
+    ttCustomSni: String = "",
+    ttClientRandom: String = "",
+    ttClientRandomAuthKey: String = "",
+    ttTlsProfile: String = "",
+    ttUpstreamProtocol: String = "",
+    ttAntiDpi: Boolean = false,
+    ttSkipVerification: Boolean = false,
+    ttHasIpv6: Boolean = true,
+    ttCertificate: String = "",
+    ttDnsUpstreams: String = "",
+    ttSubscriptionUrl: String = ""
 ) {
     var configType by mutableStateOf(configType)
     var remarks by mutableStateOf(remarks)
@@ -133,6 +147,21 @@ class ServerUiState(
     var pinnedCA256 by mutableStateOf(pinnedCA256)
     var isFetchingCert by mutableStateOf(isFetchingCert)
 
+    // trusttunnel-proxy seam
+    var ttAddresses by mutableStateOf(ttAddresses)
+    var ttHostname by mutableStateOf(ttHostname)
+    var ttCustomSni by mutableStateOf(ttCustomSni)
+    var ttClientRandom by mutableStateOf(ttClientRandom)
+    var ttClientRandomAuthKey by mutableStateOf(ttClientRandomAuthKey)
+    var ttTlsProfile by mutableStateOf(ttTlsProfile)
+    var ttUpstreamProtocol by mutableStateOf(ttUpstreamProtocol)
+    var ttAntiDpi by mutableStateOf(ttAntiDpi)
+    var ttSkipVerification by mutableStateOf(ttSkipVerification)
+    var ttHasIpv6 by mutableStateOf(ttHasIpv6)
+    var ttCertificate by mutableStateOf(ttCertificate)
+    var ttDnsUpstreams by mutableStateOf(ttDnsUpstreams)
+    var ttSubscriptionUrl by mutableStateOf(ttSubscriptionUrl)
+
     var isRemarksError by mutableStateOf(false)
     var isAddressError by mutableStateOf(false)
     var isPortError by mutableStateOf(false)
@@ -148,6 +177,8 @@ class ServerUiState(
         val isHysteria2 = configType == EConfigType.HYSTERIA2
         // naive-proxy seam: NAIVE reuses username/headers fields (see docs/naiveproxy/DESIGN.md §5).
         val isNaive = configType == EConfigType.NAIVE
+        // trusttunnel-proxy seam: TRUSTTUNNEL reuses username/password and adds tt* fields.
+        val isTrustTunnel = configType == EConfigType.TRUSTTUNNEL
         val isXdrive = network == NetworkType.XDRIVE.type
 
         return initialConfig.copy(
@@ -162,7 +193,7 @@ class ServerUiState(
                 else -> null
             },
             flow = if (isVless) flow else null,
-            username = if (isSocksOrHttp || isNaive) username else null,
+            username = if (isSocksOrHttp || isNaive || isTrustTunnel) username else null,
             secretKey = if (isWireguard || isMasque) secretKey else null,
             publicKey = when {
                 isWireguard || isMasque -> publicKey
@@ -214,7 +245,21 @@ class ServerUiState(
             mldsa65Verify = mldsa65Verify,
             echConfigList = echConfigList,
             verifyPeerCertByName = verifyPeerCertByName,
-            pinnedCA256 = pinnedCA256
+            pinnedCA256 = pinnedCA256,
+            // trusttunnel-proxy seam
+            ttAddresses = if (isTrustTunnel) ttAddresses.nullIfBlank() else null,
+            ttHostname = if (isTrustTunnel) ttHostname.nullIfBlank() else null,
+            ttCustomSni = if (isTrustTunnel) ttCustomSni.nullIfBlank() else null,
+            ttClientRandom = if (isTrustTunnel) ttClientRandom.nullIfBlank() else null,
+            ttClientRandomAuthKey = if (isTrustTunnel) ttClientRandomAuthKey.nullIfBlank() else null,
+            ttTlsProfile = if (isTrustTunnel) ttTlsProfile.nullIfBlank() else null,
+            ttUpstreamProtocol = if (isTrustTunnel) ttUpstreamProtocol.nullIfBlank() else null,
+            ttAntiDpi = if (isTrustTunnel) ttAntiDpi else null,
+            ttSkipVerification = if (isTrustTunnel) ttSkipVerification else null,
+            ttHasIpv6 = if (isTrustTunnel) ttHasIpv6 else null,
+            ttCertificate = if (isTrustTunnel) ttCertificate.nullIfBlank() else null,
+            ttDnsUpstreams = if (isTrustTunnel) ttDnsUpstreams.nullIfBlank() else null,
+            ttSubscriptionUrl = if (isTrustTunnel) ttSubscriptionUrl.nullIfBlank() else null
         )
     }
 
@@ -276,7 +321,21 @@ class ServerUiState(
                 mldsa65Verify = initialConfig.mldsa65Verify ?: "",
                 echConfigList = initialConfig.echConfigList ?: "",
                 verifyPeerCertByName = initialConfig.verifyPeerCertByName ?: "",
-                pinnedCA256 = initialConfig.pinnedCA256 ?: ""
+                pinnedCA256 = initialConfig.pinnedCA256 ?: "",
+                // trusttunnel-proxy seam
+                ttAddresses = initialConfig.ttAddresses ?: "",
+                ttHostname = initialConfig.ttHostname ?: "",
+                ttCustomSni = initialConfig.ttCustomSni ?: "",
+                ttClientRandom = initialConfig.ttClientRandom ?: "",
+                ttClientRandomAuthKey = initialConfig.ttClientRandomAuthKey ?: "",
+                ttTlsProfile = initialConfig.ttTlsProfile ?: "",
+                ttUpstreamProtocol = initialConfig.ttUpstreamProtocol ?: "",
+                ttAntiDpi = initialConfig.ttAntiDpi == true,
+                ttSkipVerification = initialConfig.ttSkipVerification == true,
+                ttHasIpv6 = initialConfig.ttHasIpv6 ?: true,
+                ttCertificate = initialConfig.ttCertificate ?: "",
+                ttDnsUpstreams = initialConfig.ttDnsUpstreams ?: "",
+                ttSubscriptionUrl = initialConfig.ttSubscriptionUrl ?: ""
             )
 
         fun from(

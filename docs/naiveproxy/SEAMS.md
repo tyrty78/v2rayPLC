@@ -9,8 +9,9 @@
 - Швы append-only: добавляем записи/ветки, не переписываем существующие тела.
 - Значение `EConfigType.NAIVE` стабильно навсегда (persisted int). Выбрано `110` —
   форк-локальный id вне диапазонов upstream (1..11) и форка (101..103, 900).
-- Не трогаем: `ProfileItem`, `CoreConfigContextBuilder`, DNS/routing-билдеры, DTO `V2rayConfig`,
-  шаблоны конфигов, `updateOutboundWithGlobalSettings`.
+- Не трогаем: `ProfileItem`, `CoreConfigContextBuilder`, DTO `V2rayConfig`, шаблоны конфигов,
+  `updateOutboundWithGlobalSettings`. DNS/routing-билдеры не переписываем: naive-добавления —
+  append-only gated-функции (шов #13).
 
 ## Реестр
 
@@ -28,15 +29,18 @@
 | 10 | `AndroidManifest.xml` | `<activity android:name=".ui.mobile.server.ServerNaiveActivity">`. `<queries>` НЕ нужен: видимость пакетов уже даёт существующий `QUERY_ALL_PACKAGES` | +1 activity |
 | 11 | `res/values*/strings.xml` | `menu_item_import_config_manually_naive` во всех 10 локалях; этап 2: `server_lab_naive_extra_headers/host_resolver/concurrency/concurrency_hint` во всех 10 локалях | +ключи |
 | 12 | `service/RealPingWorkerService.kt` | `startRealPing`: ранняя ветка `EConfigType.NAIVE -> NaiveTestSupport.measureDelay(context, guid)`; импорт NaiveTestSupport | +1 ветка |
+| 13 | `core/CoreConfigManager.kt` | `buildUnifiedConfig`: вызов `applyNaiveUdpRouting(naiveActive, remoteDns, v2rayConfig)` после `configureRootModeDns`; новая internal append-only функция `applyNaiveUdpRouting` (hijack 53 → dns-out, UDP-resolver → direct, catch-all udp → direct) | +1 вызов, +1 gated-функция |
 
 ## Новые файлы (не дают конфликтов)
 - `naive/NaiveProxy.kt`, `naive/NaiveFmt.kt`, `naive/NaiveOptions.kt`, `naive/NaiveOutbound.kt`,
   `naive/NaiveRuntime.kt`, `naive/NaivePlugin.kt`, `naive/NaiveProcess.kt`, `naive/NaiveTestSupport.kt`
 - `ui/mobile/server/ServerNaiveActivity.kt`
 - `app/src/test/java/com/v2ray/ang/naive/*` (включая `NaiveRuntimeStageTest.kt`)
+- `app/src/test/java/com/v2ray/ang/core/CoreConfigManagerNaiveUdpTest.kt`
 
 Этап 2 меняет только внутренности пакета naive (capture/register в NaiveRuntime, NaiveCompanion
 в NaiveProcess, делегирование в NaiveOutbound) — новых швов в upstream это не добавляет, кроме #12.
+Фикс UDP/DNS на устройстве добавил шов #13 (gated-функция, не переписывает upstream-билдеры).
 
 ## Порядок повторного применения после merge upstream
 1. Пройти таблицу сверху вниз, найти маркеры/якоря, восстановить утраченные швы.

@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">ٱووردن [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">ٱووردن [MASQUE]</string>
     <string name="menu_item_import_config_manually_naive">ٱووردن [NaiveProxy]</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">ٱووردن [TrustTunnel]</string>
     <string name="confirm_delete_visible_profiles">پوی کانفیگا ک هیم سکو نشووݩ داڌه ابۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟</string>
     <string name="confirm_delete_duplicate_profiles">پوی کانفیگا تکراری ک هیم سکو نشووݩ داڌه ابۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟</string>
     <string name="confirm_delete_invalid_profiles">ٱول کانفیگا ن آزمایش کۊنین. پوی کانفیگا نا موئتبر ک هیم سکو نشووݩ داڌه ابۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟</string>
@@ -599,4 +601,18 @@
     <string name="server_lab_naive_host_resolver">قواعد resolver میزبان</string>
     <string name="server_lab_naive_concurrency">همروندی ناامن</string>
     <string name="server_lab_naive_concurrency_hint">توصیه ۲؛ بیش از ۴ نباشد</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">نشانی‌یا (address:port، جدا با کاما)</string>
+    <string name="server_lab_tt_hostname">نوم میزبان (TLS)</string>
+    <string name="server_lab_tt_custom_sni">SNI سفارشی</string>
+    <string name="server_lab_tt_client_random">client random (پیشوند[/ماسک])</string>
+    <string name="server_lab_tt_client_random_auth_key">کلید احراز client random</string>
+    <string name="server_lab_tt_tls_profile">نمایه TLS</string>
+    <string name="server_lab_tt_upstream_protocol">پروتکل بالادست</string>
+    <string name="server_lab_tt_anti_dpi">ضد DPI</string>
+    <string name="server_lab_tt_skip_verification">صرف‌نظر ز تأیید گواهی</string>
+    <string name="server_lab_tt_has_ipv6">IPv6 از طریق گره</string>
+    <string name="server_lab_tt_certificate">گواهی (PEM)</string>
+    <string name="server_lab_tt_dns_upstreams">DNS بالادست (جدا با کاما)</string>
+    <string name="server_lab_tt_subscription_url">نشانی اشتراک (https)</string>
 </resources>

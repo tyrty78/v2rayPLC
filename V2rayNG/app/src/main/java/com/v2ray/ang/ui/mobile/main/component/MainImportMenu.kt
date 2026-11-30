@@ -27,7 +27,9 @@ internal enum class ImportMenuAction(@StringRes val labelRes: Int, val action: M
     Hysteria2(R.string.menu_item_import_config_manually_hysteria2, MainAction.ImportManually(EConfigType.HYSTERIA2.value)),
     Masque(R.string.menu_item_import_config_manually_masque, MainAction.ImportManually(EConfigType.MASQUE.value)),
     // naive-proxy seam
-    Naive(R.string.menu_item_import_config_manually_naive, MainAction.ImportManually(EConfigType.NAIVE.value))
+    Naive(R.string.menu_item_import_config_manually_naive, MainAction.ImportManually(EConfigType.NAIVE.value)),
+    // trusttunnel-proxy seam
+    TrustTunnel(R.string.menu_item_import_config_manually_trusttunnel, MainAction.ImportManually(EConfigType.TRUSTTUNNEL.value))
 }
 
 enum class MainMoreMenuAction(@StringRes val labelRes: Int) {

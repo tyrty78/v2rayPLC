@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] əlavə et</string>
     <string name="menu_item_import_config_manually_masque">[MASQUE] əlavə et</string>
     <string name="menu_item_import_config_manually_naive">[NaiveProxy] əlavə et</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">[TrustTunnel] əlavə et</string>
     <string name="confirm_delete_visible_profiles">Hazırda göstərilən bütün profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_duplicate_profiles">Hazırda göstərilən bütün təkrar profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_invalid_profiles">Zəhmət olmasa əvvəlcə profilləri sınaqdan keçirin. Hazırda göstərilən bütün yararsız profilləri silmək istədiyinizə əminsiniz?</string>
@@ -601,4 +603,18 @@
     <string name="server_lab_naive_host_resolver">Host resolver qaydaları</string>
     <string name="server_lab_naive_concurrency">Təhlükəsiz olmayan paralellik</string>
     <string name="server_lab_naive_concurrency_hint">2 tövsiyə olunur; 4-dən çox istifadə etməyin</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">Ünvanlar (address:port, vergüllə)</string>
+    <string name="server_lab_tt_hostname">Host adı (TLS)</string>
+    <string name="server_lab_tt_custom_sni">Xüsusi SNI</string>
+    <string name="server_lab_tt_client_random">Client random (prefiks[/maska])</string>
+    <string name="server_lab_tt_client_random_auth_key">Client random auth açarı</string>
+    <string name="server_lab_tt_tls_profile">TLS profili</string>
+    <string name="server_lab_tt_upstream_protocol">Upstream protokolu</string>
+    <string name="server_lab_tt_anti_dpi">Anti-DPI</string>
+    <string name="server_lab_tt_skip_verification">Sertifikat yoxlamasını keç</string>
+    <string name="server_lab_tt_has_ipv6">IPv6 düyün üzərindən</string>
+    <string name="server_lab_tt_certificate">Sertifikat (PEM)</string>
+    <string name="server_lab_tt_dns_upstreams">DNS upstream-ləri (vergüllə)</string>
+    <string name="server_lab_tt_subscription_url">Abunə URL-i (https)</string>
 </resources>

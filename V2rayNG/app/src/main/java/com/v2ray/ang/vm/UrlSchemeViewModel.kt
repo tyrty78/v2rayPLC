@@ -24,7 +24,10 @@ class UrlSchemeViewModel(application: Application) : BaseViewModel(application) 
             val uri = source.data
             val text = when (source.action) {
                 Intent.ACTION_SEND -> source.getStringExtra(Intent.EXTRA_TEXT).takeIf { source.type == "text/plain" }
-                Intent.ACTION_VIEW -> when (uri?.host) {
+                // trusttunnel-proxy seam: tt://?<payload> carries the config in the URI itself.
+                Intent.ACTION_VIEW -> if (uri?.scheme.equals("tt", ignoreCase = true)) {
+                    source.dataString
+                } else when (uri?.host) {
                     "install-config", "install-sub" -> uri.getQueryParameter("url")
                     else -> {
                         toastError(R.string.toast_failure)

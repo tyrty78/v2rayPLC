@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] যোগ করুন</string>
     <string name="menu_item_import_config_manually_masque">[MASQUE] যোগ করুন</string>
     <string name="menu_item_import_config_manually_naive">[NaiveProxy] যোগ করুন</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">[TrustTunnel] যোগ করুন</string>
     <string name="confirm_delete_visible_profiles">আপনি কি বর্তমানে প্রদর্শিত সব প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_duplicate_profiles">আপনি কি বর্তমানে প্রদর্শিত সব সদৃশ প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_invalid_profiles">প্রথমে প্রোফাইলগুলো পরীক্ষা করুন। আপনি কি বর্তমানে প্রদর্শিত সব অবৈধ প্রোফাইল মুছে ফেলতে চান?</string>
@@ -599,4 +601,18 @@
     <string name="server_lab_naive_host_resolver">হোস্ট রিজলভার নিয়ম</string>
     <string name="server_lab_naive_concurrency">অনিরাপদ সমসাময়িকতা</string>
     <string name="server_lab_naive_concurrency_hint">২ সুপারিশকৃত; ৪ এর বেশি নয়</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">ঠিকানা (address:port, কমা দিয়ে)</string>
+    <string name="server_lab_tt_hostname">হোস্টনেম (TLS)</string>
+    <string name="server_lab_tt_custom_sni">কাস্টম SNI</string>
+    <string name="server_lab_tt_client_random">Client random (প্রিফিক্স[/মাস্ক])</string>
+    <string name="server_lab_tt_client_random_auth_key">Client random auth কী</string>
+    <string name="server_lab_tt_tls_profile">TLS প্রোফাইল</string>
+    <string name="server_lab_tt_upstream_protocol">আপস্ট্রিম প্রোটোকল</string>
+    <string name="server_lab_tt_anti_dpi">অ্যান্টি-DPI</string>
+    <string name="server_lab_tt_skip_verification">সার্টিফিকেট যাচাই এড়িয়ে যান</string>
+    <string name="server_lab_tt_has_ipv6">নোডের মাধ্যমে IPv6</string>
+    <string name="server_lab_tt_certificate">সার্টিফিকেট (PEM)</string>
+    <string name="server_lab_tt_dns_upstreams">DNS আপস্ট্রিম (কমা দিয়ে)</string>
+    <string name="server_lab_tt_subscription_url">সাবস্ক্রিপশন URL (https)</string>
 </resources>

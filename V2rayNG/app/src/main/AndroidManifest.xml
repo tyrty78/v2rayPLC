@@ -127,6 +127,11 @@
             android:name=".ui.mobile.server.ServerNaiveActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <!-- trusttunnel-proxy seam -->
+        <activity
+            android:name=".ui.mobile.server.ServerTrustTunnelActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.server.ServerCustomConfigActivity"
             android:exported="false"
@@ -215,6 +220,16 @@
                 <data android:scheme="v2rayng" />
                 <data android:host="install-config" />
                 <data android:host="install-sub" />
+            </intent-filter>
+            <!-- trusttunnel-proxy seam: tt://?<payload> deep links carry no host, so they need
+                 their own filter (the v2rayng filter above restricts hosts). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="tt" />
             </intent-filter>
         </activity>
         <activity

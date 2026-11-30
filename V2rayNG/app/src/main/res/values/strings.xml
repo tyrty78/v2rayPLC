@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">Add [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">Add [MASQUE]</string>
     <string name="menu_item_import_config_manually_naive">Add [NaiveProxy]</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">Add [TrustTunnel]</string>
     <string name="confirm_delete_visible_profiles">Are you sure you want to delete all profiles currently shown?</string>
     <string name="confirm_delete_duplicate_profiles">Are you sure you want to delete all duplicate profiles currently shown?</string>
     <string name="confirm_delete_invalid_profiles">Please test the profiles first. Are you sure you want to delete all invalid profiles currently shown?</string>
@@ -101,6 +103,20 @@
     <string name="server_lab_naive_host_resolver">Host resolver rules</string>
     <string name="server_lab_naive_concurrency">Insecure concurrency</string>
     <string name="server_lab_naive_concurrency_hint">Recommend 2; avoid more than 4</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">Addresses (address:port, comma-separated)</string>
+    <string name="server_lab_tt_hostname">Hostname (TLS)</string>
+    <string name="server_lab_tt_custom_sni">Custom SNI</string>
+    <string name="server_lab_tt_client_random">Client random (prefix[/mask])</string>
+    <string name="server_lab_tt_client_random_auth_key">Client random auth key</string>
+    <string name="server_lab_tt_tls_profile">TLS profile</string>
+    <string name="server_lab_tt_upstream_protocol">Upstream protocol</string>
+    <string name="server_lab_tt_anti_dpi">Anti-DPI</string>
+    <string name="server_lab_tt_skip_verification">Skip certificate verification</string>
+    <string name="server_lab_tt_has_ipv6">IPv6 through endpoint</string>
+    <string name="server_lab_tt_certificate">Certificate (PEM)</string>
+    <string name="server_lab_tt_dns_upstreams">DNS upstreams (comma-separated)</string>
+    <string name="server_lab_tt_subscription_url">Subscription URL (https)</string>
     <string name="server_lab_encryption">encryption</string>
     <string name="server_lab_flow">flow</string>
     <string name="server_lab_public_key">PublicKey</string>

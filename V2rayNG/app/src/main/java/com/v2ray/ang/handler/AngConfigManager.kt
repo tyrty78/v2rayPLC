@@ -25,6 +25,7 @@ import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
 import com.v2ray.ang.naive.NaiveFmt
+import com.v2ray.ang.trusttunnel.TtFmt
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -57,6 +58,8 @@ object AngConfigManager {
             // naive-proxy seam: both transports share one parser; scheme carries the transport.
             AppConfig.NAIVE to NaiveFmt::parse,
             AppConfig.NAIVE_QUIC to NaiveFmt::parse,
+            // trusttunnel-proxy seam
+            AppConfig.TRUSTTUNNEL to TtFmt::parse,
         )
     }
 
@@ -175,6 +178,8 @@ object AngConfigManager {
                 EConfigType.MASQUE -> MasqueFmt.toUri(config)
                 // naive-proxy seam: NaiveFmt.toUri returns the full URI (scheme is transport-dependent).
                 EConfigType.NAIVE -> NaiveFmt.toUri(config)
+                // trusttunnel-proxy seam: TtFmt.toUri returns the query part; protocolScheme prepends "tt://".
+                EConfigType.TRUSTTUNNEL -> TtFmt.toUri(config)
                 else -> {}
             }
         } catch (e: Exception) {

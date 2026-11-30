@@ -11,6 +11,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.naive.NaiveTestSupport
+import com.v2ray.ang.trusttunnel.TtTestSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -113,6 +114,10 @@ class RealPingWorkerService(
         // needs an isolated companion process (see docs/naiveproxy/DESIGN.md §7).
         if (config.configType == EConfigType.NAIVE) {
             return NaiveTestSupport.measureDelay(context, guid)
+        }
+        // trusttunnel-proxy seam: TRUSTTUNNEL reaches its endpoint through a local SOCKS hop too.
+        if (config.configType == EConfigType.TRUSTTUNNEL) {
+            return TtTestSupport.measureDelay(context, guid)
         }
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2

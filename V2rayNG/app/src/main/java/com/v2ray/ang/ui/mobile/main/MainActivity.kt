@@ -33,6 +33,7 @@ import com.v2ray.ang.ui.mobile.server.ServerHttpActivity
 import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
 import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
 import com.v2ray.ang.ui.mobile.server.ServerNaiveActivity
+import com.v2ray.ang.ui.mobile.server.ServerTrustTunnelActivity
 import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
 import com.v2ray.ang.ui.mobile.server.ServerShadowsocksActivity
 import com.v2ray.ang.ui.mobile.server.ServerSocksActivity
@@ -206,6 +207,8 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.MASQUE.value -> Intent(this, ServerMasqueActivity::class.java)
             // naive-proxy seam
             EConfigType.NAIVE.value -> Intent(this, ServerNaiveActivity::class.java)
+            // trusttunnel-proxy seam
+            EConfigType.TRUSTTUNNEL.value -> Intent(this, ServerTrustTunnelActivity::class.java)
             else -> Intent(this, ServerHttpActivity::class.java).apply {
                 putExtra("createConfigType", createConfigType)
             }
@@ -252,6 +255,8 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.MASQUE -> ServerMasqueActivity::class.java
             // naive-proxy seam
             EConfigType.NAIVE -> ServerNaiveActivity::class.java
+            // trusttunnel-proxy seam
+            EConfigType.TRUSTTUNNEL -> ServerTrustTunnelActivity::class.java
             else -> ServerHttpActivity::class.java
         }
         val intent = Intent(this, activityClass).apply {

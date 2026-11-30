@@ -19,6 +19,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.naive.NaiveRuntime
+import com.v2ray.ang.trusttunnel.TtRuntime
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -38,6 +39,8 @@ object CoreConfigManager {
         try {
             // naive-proxy seam: clear staged endpoints before rebuilding the runtime config.
             NaiveRuntime.reset()
+            // trusttunnel-proxy seam: clear staged TrustTunnel endpoints likewise.
+            TtRuntime.reset()
             val configContext = CoreConfigContextBuilder.build(context, guid)
                 ?: return ConfigResult(
                     status = false,
@@ -212,6 +215,13 @@ object CoreConfigManager {
         configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
         configureLocalDns(configContext, v2rayConfig)
         configureRootModeDns(v2rayConfig)
+        // naive-proxy seam: UDP/DNS routing for TCP-only naive hops.
+        applyNaiveUdpRouting(
+            naiveActive = configContext.resolvedOutbounds.firstOrNull()?.resolvedEntries
+                ?.any { it.profile.configType == EConfigType.NAIVE } == true,
+            remoteDns = SettingsManager.getRemoteDnsServers(),
+            v2rayConfig = v2rayConfig,
+        )
 
         // (added by getDns / getCustomLocalDns) to use the balancer, then add
         // the catch-all balancer rule.
@@ -728,6 +738,72 @@ object CoreConfigManager {
                 )
             )
         }
+    }
+
+    /**
+     * NaiveProxy tunnels TCP only (HTTP CONNECT); UDP datagrams cannot traverse a
+     * naive hop. When the primary outbound chain contains NAIVE:
+     *  - hijack port 53 into the core DNS module (as configureLocalDns /
+     *    configureRootModeDns do) regardless of the local-DNS toggle, so app DNS
+     *    is answered by the core instead of dying as raw UDP in the naive hop;
+     *  - keep DNS-module upstream on TCP transports (DoH/DoT) through the proxy;
+     *    plain-UDP resolvers cannot traverse naive and are sent direct;
+     *  - route remaining UDP (e.g. QUIC) direct instead of the TCP-only hop.
+     * User rules appended earlier keep priority over the UDP catch-all.
+     */
+    internal fun applyNaiveUdpRouting(
+        naiveActive: Boolean,
+        remoteDns: List<String>,
+        v2rayConfig: V2rayConfig,
+    ) {
+        if (!naiveActive) return
+
+        if (v2rayConfig.routing.rules.none { it.outboundTag == "dns-out" && it.port == "53" }) {
+            v2rayConfig.routing.rules.add(
+                0,
+                V2rayConfig.RoutingBean.RulesBean(
+                    inboundTag = arrayListOf("socks", "tun"),
+                    outboundTag = "dns-out",
+                    port = "53",
+                )
+            )
+        }
+        if (v2rayConfig.outbounds.none { it.protocol == "dns" && it.tag == "dns-out" }) {
+            v2rayConfig.outbounds.add(
+                V2rayConfig.OutboundBean(
+                    protocol = "dns",
+                    tag = "dns-out",
+                    settings = null,
+                    streamSettings = null,
+                    mux = null
+                )
+            )
+        }
+
+        // https:// / tls:// / tcp:// resolvers traverse naive over TCP; plain-IP,
+        // udp://, quic:// and localhost resolvers are UDP-based and must bypass it.
+        val udpResolver = remoteDns.any {
+            !it.startsWith("https://") && !it.startsWith("tls://") && !it.startsWith("tcp://")
+        }
+        if (udpResolver && v2rayConfig.routing.rules.none {
+                it.inboundTag?.contains(AppConfig.TAG_DNS) == true && it.outboundTag == AppConfig.TAG_DIRECT
+            }
+        ) {
+            v2rayConfig.routing.rules.add(
+                0,
+                V2rayConfig.RoutingBean.RulesBean(
+                    inboundTag = arrayListOf(AppConfig.TAG_DNS),
+                    outboundTag = AppConfig.TAG_DIRECT,
+                )
+            )
+        }
+
+        v2rayConfig.routing.rules.add(
+            V2rayConfig.RoutingBean.RulesBean(
+                network = "udp",
+                outboundTag = AppConfig.TAG_DIRECT,
+            )
+        )
     }
 
     /**

@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">Thêm [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">Thêm [MASQUE]</string>
     <string name="menu_item_import_config_manually_naive">Thêm [NaiveProxy]</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">Thêm [TrustTunnel]</string>
     <string name="confirm_delete_visible_profiles">Bạn có chắc muốn xóa tất cả cấu hình đang hiển thị không?</string>
     <string name="confirm_delete_duplicate_profiles">Bạn có chắc muốn xóa tất cả cấu hình trùng lặp đang hiển thị không?</string>
     <string name="confirm_delete_invalid_profiles">Vui lòng kiểm tra các cấu hình trước. Bạn có chắc muốn xóa tất cả cấu hình không hợp lệ đang hiển thị không?</string>
@@ -597,4 +599,18 @@
     <string name="server_lab_naive_host_resolver">Quy tắc phân giải host</string>
     <string name="server_lab_naive_concurrency">Số kết nối đồng thời không an toàn</string>
     <string name="server_lab_naive_concurrency_hint">Khuyến nghị 2; không dùng quá 4</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">Địa chỉ (address:port, phân tách bằng dấu phẩy)</string>
+    <string name="server_lab_tt_hostname">Tên máy chủ (TLS)</string>
+    <string name="server_lab_tt_custom_sni">SNI tùy chỉnh</string>
+    <string name="server_lab_tt_client_random">Client random (tiền tố[/mặt nạ])</string>
+    <string name="server_lab_tt_client_random_auth_key">Khóa xác thực client random</string>
+    <string name="server_lab_tt_tls_profile">Hồ sơ TLS</string>
+    <string name="server_lab_tt_upstream_protocol">Giao thức thượng nguồn</string>
+    <string name="server_lab_tt_anti_dpi">Chống DPI</string>
+    <string name="server_lab_tt_skip_verification">Bỏ qua xác minh chứng chỉ</string>
+    <string name="server_lab_tt_has_ipv6">IPv6 qua điểm cuối</string>
+    <string name="server_lab_tt_certificate">Chứng chỉ (PEM)</string>
+    <string name="server_lab_tt_dns_upstreams">DNS thượng nguồn (phân tách bằng dấu phẩy)</string>
+    <string name="server_lab_tt_subscription_url">URL đăng ký (https)</string>
 </resources>

@@ -26,6 +26,7 @@ import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.naive.NaiveProxy
+import com.v2ray.ang.trusttunnel.TtProcess
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
@@ -156,6 +157,8 @@ object CoreServiceManager {
         }
         // naive-proxy seam: bring up the naive companion before the core connects to it.
         NaiveProxy.startCompanion(service)
+        // trusttunnel-proxy seam: bring up the TrustTunnel client(s) before the core connects.
+        TtProcess.start(service)
         coreController.startLoop(result.content, tunFd)
 
         if (!isRunning()) {
@@ -212,6 +215,8 @@ object CoreServiceManager {
 
         // naive-proxy seam: stop the naive companion alongside the core.
         NaiveProxy.stopCompanion()
+        // trusttunnel-proxy seam: stop the TrustTunnel client(s) alongside the core.
+        TtProcess.stop()
 
         // Close existing browser dialer
         CoreNativeManager.reconcileBrowserDialer("")

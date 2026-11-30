@@ -47,6 +47,8 @@
     <string name="menu_item_import_config_manually_hysteria2">Добавить Hysteria2</string>
     <string name="menu_item_import_config_manually_masque">Добавить MASQUE</string>
     <string name="menu_item_import_config_manually_naive">Добавить NaiveProxy</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="menu_item_import_config_manually_trusttunnel">Добавить TrustTunnel</string>
     <string name="confirm_delete_visible_profiles">Удалить все отображаемые профили?</string>
     <string name="confirm_delete_duplicate_profiles">Удалить все отображаемые дубликаты профилей?</string>
     <string name="confirm_delete_invalid_profiles">Выполните проверку перед удалением! Удалить все отображаемые нерабочие профили?</string>
@@ -101,6 +103,20 @@
     <string name="server_lab_naive_host_resolver">Правила host-resolver</string>
     <string name="server_lab_naive_concurrency">Небезопасная многопоточность</string>
     <string name="server_lab_naive_concurrency_hint">Рекомендуется 2; не более 4</string>
+    <!-- trusttunnel-proxy seam -->
+    <string name="server_lab_tt_addresses">Адреса (address:port, через запятую)</string>
+    <string name="server_lab_tt_hostname">Имя хоста (TLS)</string>
+    <string name="server_lab_tt_custom_sni">Пользовательский SNI</string>
+    <string name="server_lab_tt_client_random">Client random (префикс[/маска])</string>
+    <string name="server_lab_tt_client_random_auth_key">Ключ авторизации client random</string>
+    <string name="server_lab_tt_tls_profile">Профиль TLS</string>
+    <string name="server_lab_tt_upstream_protocol">Протокол upstream</string>
+    <string name="server_lab_tt_anti_dpi">Анти-DPI</string>
+    <string name="server_lab_tt_skip_verification">Пропускать проверку сертификата</string>
+    <string name="server_lab_tt_has_ipv6">IPv6 через узел</string>
+    <string name="server_lab_tt_certificate">Сертификат (PEM)</string>
+    <string name="server_lab_tt_dns_upstreams">DNS-апстримы (через запятую)</string>
+    <string name="server_lab_tt_subscription_url">URL подписки (https)</string>
     <string name="server_lab_encryption">Шифрование</string>
     <string name="server_lab_flow">Режим потока (flow)</string>
     <string name="server_lab_public_key">Открытый ключ</string>

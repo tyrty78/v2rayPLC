@@ -150,11 +150,26 @@ host-resolver-rules, insecure-concurrency) и запускает один про
 listen/proxy. Endpoint'ы с разными глобальными опциями — отдельные процессы. `NaiveRuntime.register`
 дополнительно объединяет полностью одинаковые upstream'ы (proxy URL + опции) на один порт.
 
+## 6c. UDP и DNS при naive
+
+`CoreConfigManager.applyNaiveUdpRouting` (шов #13) включается, когда primary-цепочка outbound'ов
+содержит NAIVE, и не зависит от тумблера «локальный DNS»:
+1. Hijack порта 53 (inbound socks/tun) в `dns-out` — DNS-модуль ядра сам отвечает приложениям;
+   сырой UDP не попадает в naive-хоп.
+2. Upstream DNS-модуля через proxy только по TCP-транспорту (DoH/DoT; дефолт
+   `https://cloudflare-dns.com/dns-query`). Если пользователь задал UDP-резолвер (чистый IP,
+   `udp://`, `quic://`, localhost), inbound `dns-module` маршрутизируется в direct.
+3. Остальной UDP (QUIC/HTTP3 и т.п.) — catch-all правилом в direct в конце списка;
+   пользовательские правила добавлены раньше и сохраняют приоритет.
+
+Без этого Chrome не открывал сайты на устройстве: в логе бесконечные ретраи
+`udp:1.1.1.1:53 [socks >> proxy]`, тогда как TCP через naive работал.
+
 ## 7. Ограничения и риски
 
 - **UDP**: naive туннелирует TCP через HTTP CONNECT; UDP-датаграммы приложений через naive-хоп
-  не пойдут. Xray должен маршрутизировать UDP иначе. Подтвердить на spike, показать в UI.
-  (Транспорт `quic://` к серверу — отдельная вещь, работает.)
+  не пойдут. При активном naive UDP маршрутизируется в direct, DNS hijack'ается в DNS-модуль
+  ядра (§6c). Подтверждено на устройстве. (Транспорт `quic://` к серверу — отдельная вещь, работает.)
 - **ABI** v2rayNG и плагина должны совпадать.
 - **Package visibility** (Android 11+), запуск чужого `nativeLibraryDir` (разрешён, W^X ок).
 - **Жизненный цикл процесса**: гарантированное уничтожение при stop/revoke/crash, без «сирот»,
