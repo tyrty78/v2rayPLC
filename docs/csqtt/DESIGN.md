@@ -68,7 +68,7 @@ arrives:
   (`CsqttProcess.redeliverTunFd`); the client's receiver keeps listening after the first fd
   and swaps the interface in place (`dispatcher.rs` io_task loop). Only after the client acks
   does the service commit the new `mInterface`, close the old one and update
-  `CoreServiceManager.currentVpnInterface` (so a network-handover reload uses the live fd).
+  `CoreServiceManager.currentVpnInterface` (so a full restart hands over the live fd).
 - On failed delivery or a teardown race the new interface is closed and the old kept.
 
 ## Lifecycle
@@ -81,10 +81,42 @@ For a `CSQTT` profile (`EConfigType.CSQTT`, stable id 113):
   `tunFd=0`. The Xray daemon remains the authority for `isRunning()`, the foreground
   notification and the speed loop; it carries no user traffic.
 - `stopCoreLoop` calls `CsqttProcess.stop()`.
+- A network handover does **not** reload the core for this profile
+  (`CoreServiceManager.handleNetworkHandover`): the csqtt client reconnects its own TURN
+  workers on the new default network and the Xray anchor has no outbound domains to
+  re-resolve. A reload would restart the client while the new network may not resolve
+  anything yet and leave the core stopped; all other profile types keep the in-place reload.
 
 Because Xray carries no traffic for this profile, the speed notification reads zero from
-Xray counters; csqtt `STATS` events are parsed and stored on the companion for future use.
+Xray counters; csqtt `STATS` events feed the profile failover instead (see below).
 Real-ping / tcping are unsupported (no SOCKS hop, peer host is display-only).
+
+## Profile failover
+
+`CoreServiceManager.startFailoverMonitor` watches the active profile while the VPN runs and,
+after sustained downlink silence, probes the tunnel; repeated failures rotate the selection
+to the next profile in the stored list (wrapping from the last to the first). A CSQTT profile
+cannot be probed like the others: the app excludes its own package from the VPN, so a daemon
+socket bypasses the tunnel, and `Network.openConnection` on the VPN network is refused by
+netd with `EPERM` (observed: every probe failed while the tunnel was healthy, which rotated
+a working profile away every 40 s). The csqtt client therefore is the probe
+(`ProfileFailoverPolicy.csqttTunnelProbe`):
+
+- traffic: `STATS` `bytes_down`/`bytes_up` deltas per 5 s sampling window;
+- liveness: the client process, and STATS freshness (the client emits every 500 ms);
+- establishment: `active` workers from `STATS` (`READY` marks a new worker);
+- degradation: `NETWORK_SUSPECT` (a burst of transport timeouts) or `TUN_LOST`, sticky until
+  a worker connects again (`READY`);
+- one-way tunnel: sustained uplink without a single downlink byte in the window (a live path
+  returns at least TCP acknowledgements).
+
+The verdict is `true` (healthy), `false` (failed) or `null` (inconclusive while the client is
+still connecting — a captcha or handshake — which spends no failover evidence). A client that
+connects no worker within 120 s counts as failed. A switch involving a CSQTT profile on
+either side goes through the full restart command (`MSG_STATE_RESTART`) instead of the
+in-place core reload, because csqtt owns the TUN with a server-assigned interface and no
+tun2socks. Failover is suspended while no upstream network exists: without connectivity no
+profile can come up, and the running client recovers by itself when the network returns.
 
 ## Captcha
 
@@ -148,9 +180,11 @@ Static cross-check against the client source (`D:\!\Git\csqtt`, HEAD `d02da9b`, 
   `ServerCsqttActivity`, `CsqttCaptchaActivity` and the `csqtt://` deep-link scheme;
   17 csqtt strings present in all 10 locales; plugin APK ZIP contains
   `lib/arm64-v8a/libcsqtt.so`.
-- JVM: 276/276 unit tests green (51 suites; `CsqttFmtTest` 6, `CsqttOptionsTest` 5,
-  `CsqttCaptchaUriPolicyTest` 2), `:app:compilePlaystoreDebugKotlin` and
-  `:app:assemblePlaystoreDebug` successful.
+- JVM: `ProfileFailoverPolicyTest` 30/30 green (covers the csqtt probe verdicts, the
+  clamped counter deltas and the full-restart decision); `:app:testPlaystoreDebugUnitTest`
+  runs 319 tests with 4 pre-existing `RootProcessRunnerTest` failures on Windows (`sh` is not
+  on `PATH`; the class shells out to `/bin/sh` and is unrelated to this change);
+  `:app:compilePlaystoreDebugKotlin` and `:app:assemblePlaystoreDebug` successful.
 
 Device verification (emulator API 33 x86_64, AVD on `F:\AndroidAvd`; a temporary x86_64
 `libcsqtt.so` was cross-compiled for the emulator because the image has no ARM translation —
@@ -167,8 +201,18 @@ the shipping plugin stays arm64-v8a; host x86_64 split APK, real csqtt peer/VK-h
 - Two equivalent consecutive start commands: second rejected ("Start already in progress"),
   exactly one client process and one interface.
 - Stop while setup in flight: no leftover client process, clean disconnected state.
-- Network handover (WiFi off/on): two in-place reloads reused the rebuilt interface; the
-  restarted client received the live fd and traffic resumed (page loaded after the toggle).
+- Network handover (WiFi off/on): before the failover work, two in-place reloads reused the
+  rebuilt interface; the restarted client received the live fd and traffic resumed (page
+  loaded after the toggle).
+- Profile failover on a CSQTT profile (this change, same emulator, real peer): a healthy
+  profile produced `Failover CSQTT tunnel probe verdict=true workers=20 …` every 20 s for
+  > 3 min with no rotation; a csqtt profile with a wrong password stayed `verdict=null`
+  while connecting, turned `verdict=false` after the 120 s connect deadline, and rotated to
+  the next profile, which then reported `verdict=true` again; a WiFi→mobile handover logged
+  `Network handover on CSQTT, client reconnects itself` (no reload) and kept the tunnel
+  healthy; with both radios off the client emitted `NETWORK_SUSPECT` and failover stayed
+  suspended (no rotation) until the network returned, after which the tunnel recovered by
+  itself.
 - No FATAL exceptions in the whole session.
 
 Not run:

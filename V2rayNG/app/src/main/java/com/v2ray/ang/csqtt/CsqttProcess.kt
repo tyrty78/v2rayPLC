@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.util.LogUtil
@@ -63,6 +64,22 @@ class CsqttCompanion private constructor(private val running: Running) {
         @Volatile
         var latestBytesDown: Long = 0
 
+        /** Elapsed time of the latest STATS event; 0 until the first one arrives. */
+        @Volatile
+        var latestStatsAt: Long = 0
+
+        /** Elapsed time when the current client process was launched. */
+        @Volatile
+        var startedAt: Long = 0
+
+        /**
+         * The client reported a transport-timeout burst (NETWORK_SUSPECT) or lost its TUN and
+         * has not connected a worker since (READY clears it). Sticky on purpose: a single
+         * suspect event must not be forgotten while the tunnel still cannot connect.
+         */
+        @Volatile
+        var degraded: Boolean = false
+
         fun start() {
             process = launch()
             val thread = Thread { supervise() }
@@ -81,6 +98,13 @@ class CsqttCompanion private constructor(private val running: Running) {
                 .directory(workDir)
                 .redirectErrorStream(true)
             builder.environment().putAll(CsqttOptions.environment(endpoint, nativeLibraryDir))
+            // A fresh process restarts every counter and every health flag from scratch.
+            startedAt = SystemClock.elapsedRealtime()
+            latestStatsAt = 0
+            latestBytesUp = 0
+            latestBytesDown = 0
+            latestActive = 0
+            degraded = false
             val p = builder.start()
             drain(p)
             sendTunFd(p)
@@ -257,6 +281,7 @@ class CsqttCompanion private constructor(private val running: Running) {
                     latestActive = jsonInt(payload, "active")
                     latestBytesUp = jsonLong(payload, "bytes_up")
                     latestBytesDown = jsonLong(payload, "bytes_down")
+                    latestStatsAt = SystemClock.elapsedRealtime()
                 }
                 "CONFIG" -> {
                     // Server-assigned tunnel IP/DNS: the VPN interface must be rebuilt with
@@ -269,12 +294,39 @@ class CsqttCompanion private constructor(private val running: Running) {
                         LogUtil.w(AppConfig.TAG, "CSQTT: unusable CONFIG payload")
                     }
                 }
+                "NETWORK_SUSPECT", "TUN_LOST" -> {
+                    // Failover evidence: the client's transport keeps timing out, or the TUN
+                    // stopped accepting writes. Only a new worker (READY) clears it.
+                    degraded = true
+                    LogUtil.w(AppConfig.TAG, "CSQTT: event $type $payload")
+                }
+                "READY" -> {
+                    degraded = false
+                    LogUtil.w(AppConfig.TAG, "CSQTT: event $type $payload")
+                }
                 "ERROR" -> LogUtil.e(AppConfig.TAG, "CSQTT: event ERROR $payload")
-                "TUN_LOST" -> LogUtil.w(AppConfig.TAG, "CSQTT: TUN lost")
-                "READY", "STOPPED", "PROCESS", "WORKERS", "ACTIVE_ZERO" ->
+                "STOPPED", "PROCESS", "WORKERS", "ACTIVE_ZERO" ->
                     LogUtil.w(AppConfig.TAG, "CSQTT: event $type $payload")
                 else -> LogUtil.w(AppConfig.TAG, "CSQTT: event $type")
             }
+        }
+
+        /**
+         * One health reading for the VPN profile-failover monitor. Ages are relative to the
+         * monotonic clock, so the caller never has to match timestamps across processes.
+         */
+        fun tunnelSample(): CsqttTunnelSample {
+            val now = SystemClock.elapsedRealtime()
+            val p = process
+            return CsqttTunnelSample(
+                clientAlive = !closed && p != null && p.isAlive,
+                workers = latestActive,
+                uptimeMs = if (startedAt == 0L) 0L else now - startedAt,
+                statsAgeMs = if (latestStatsAt == 0L) null else now - latestStatsAt,
+                degraded = degraded,
+                bytesUp = latestBytesUp,
+                bytesDown = latestBytesDown,
+            )
         }
 
         fun close() {
@@ -295,6 +347,9 @@ class CsqttCompanion private constructor(private val running: Running) {
 
     /** Hand a rebuilt VPN interface fd to the running client; true when it acknowledged. */
     fun redeliverTunFd(pfd: ParcelFileDescriptor): Boolean = running.redeliverTunFd(pfd)
+
+    /** One health reading of the running client for the profile-failover monitor. */
+    fun tunnelSample(): CsqttTunnelSample = running.tunnelSample()
 
     companion object {
         private const val EVENT_PREFIX = "__CSQTT_EVENT__|"
@@ -379,4 +434,28 @@ object CsqttProcess {
      */
     @Synchronized
     fun redeliverTunFd(pfd: ParcelFileDescriptor): Boolean = current?.redeliverTunFd(pfd) ?: false
+
+    /**
+     * One health reading of the running client, or null when no client runs. The client's
+     * counters restart from zero whenever its process restarts; callers comparing readings
+     * must clamp negative deltas.
+     */
+    @Synchronized
+    fun tunnelSample(): CsqttTunnelSample? = current?.tunnelSample()
 }
+
+/**
+ * Health evidence reported by the csqtt client for profile failover. v2rayNG cannot probe a
+ * CSQTT tunnel with its own sockets — the app is excluded from the VPN, so a daemon socket
+ * bypasses the tunnel and netd refuses to bind it to the VPN network with EPERM — so the
+ * client's own event stream is the probe. See [com.v2ray.ang.core.ProfileFailoverPolicy.csqttTunnelProbe].
+ */
+data class CsqttTunnelSample(
+    val clientAlive: Boolean,
+    val workers: Int,
+    val uptimeMs: Long,
+    val statsAgeMs: Long?,
+    val degraded: Boolean,
+    val bytesUp: Long,
+    val bytesDown: Long,
+)

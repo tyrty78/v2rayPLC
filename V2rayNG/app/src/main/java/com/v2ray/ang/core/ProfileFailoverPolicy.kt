@@ -1,5 +1,7 @@
 package com.v2ray.ang.core
 
+import com.v2ray.ang.enums.EConfigType
+
 /**
  * Pure decision logic for VPN profile failover: when the active profile stops delivering
  * downlink traffic, the daemon probes connectivity through the core and, after repeated
@@ -8,6 +10,9 @@ package com.v2ray.ang.core
  * Downlink silence alone is not a failure (an idle device or an upload-only stream is
  * silent too), so every switch requires failed active probes; any downlink byte proves
  * the profile alive and resets all accumulated evidence.
+ *
+ * A CSQTT profile is probed through the csqtt client's own health stream instead of the
+ * core, because the daemon cannot route its own probes into the tunnel; see [csqttTunnelProbe].
  */
 class ProfileFailoverPolicy(
     private val silentSamplesBeforeProbe: Int = DEFAULT_SILENT_SAMPLES_BEFORE_PROBE,
@@ -73,5 +78,71 @@ class ProfileFailoverPolicy(
             val candidate = if (index < 0) order.first() else order[(index + 1) % order.size]
             return candidate.takeIf { it != currentGuid }
         }
+
+        /**
+         * Downlink delta between two cumulative counter readings (e.g. the csqtt client's
+         * STATS bytes_down). A client restart resets the counter, so a negative difference
+         * means no observed traffic, not negative traffic.
+         */
+        fun downlinkDelta(current: Long, previous: Long): Long = (current - previous).coerceAtLeast(0L)
+
+        /**
+         * Verdict of one CSQTT tunnel probe, or null when the evidence is still inconclusive.
+         *
+         * v2rayNG cannot probe a CSQTT tunnel with its own sockets: the app excludes its own
+         * package from the VPN, so every daemon socket bypasses the tunnel, and netd refuses
+         * to bind one to the VPN network with EPERM. The csqtt client therefore is the probe.
+         * Its STATS events (every 500 ms) carry the active TURN workers, NETWORK_SUSPECT marks
+         * a burst of transport timeouts, and READY marks a worker connection (recovery, see
+         * [degraded]). The sampling window adds the last piece: a tunnel that accepted uplink
+         * but returned not one downlink byte is not forwarding, whatever the workers say — a
+         * live path always returns at least TCP acknowledgements.
+         *
+         * @param clientAlive the csqtt process is running
+         * @param workers active TURN workers in the latest STATS
+         * @param statsAgeMs age of the latest STATS; null when none arrived yet
+         * @param uptimeMs elapsed time since the client process started
+         * @param degraded NETWORK_SUSPECT or TUN_LOST arrived and no worker connected since
+         * @param downlinkDelta downlink bytes written into the TUN during the sampling window
+         * @param uplinkDelta uplink bytes read from the TUN during the sampling window
+         */
+        fun csqttTunnelProbe(
+            clientAlive: Boolean,
+            workers: Int,
+            statsAgeMs: Long?,
+            uptimeMs: Long,
+            degraded: Boolean,
+            downlinkDelta: Long,
+            uplinkDelta: Long,
+        ): Boolean? {
+            if (!clientAlive || degraded) return false
+            if (downlinkDelta <= 0L && uplinkDelta >= UPLINK_WITHOUT_DOWNLINK_BYTES) return false
+            val statsAge = statsAgeMs ?: return if (uptimeMs > CSQTT_STALE_STATS_MS) false else null
+            if (statsAge > CSQTT_STALE_STATS_MS) return false
+            if (workers > 0) return true
+            return if (uptimeMs > CSQTT_CONNECT_DEADLINE_MS) false else null
+        }
+
+        /** csqtt emits STATS every 500 ms; this many missed readings mean the client stalled. */
+        const val CSQTT_STALE_STATS_MS = 5_000L
+
+        /**
+         * Uplink bytes in one sampling window that produced no downlink at all. TCP
+         * acknowledgements alone exceed this on a live path, so sustained pure uplink of this
+         * size means the tunnel forwards one way only (dead peer or relay).
+         */
+        const val UPLINK_WITHOUT_DOWNLINK_BYTES = 8L * 1024L
+
+        /** A client that has not connected a single TURN worker by now is not going to work. */
+        const val CSQTT_CONNECT_DEADLINE_MS = 120_000L
+
+        /**
+         * A switch involving a CSQTT profile on either side needs a full service restart:
+         * csqtt owns the TUN with a server-assigned interface and no tun2socks, while other
+         * types use the standard interface and may run hev-socks5-tunnel. An in-place core
+         * reload cannot transfer interface and tunnel ownership between the two shapes.
+         */
+        fun requiresFullRestart(from: EConfigType?, to: EConfigType?): Boolean =
+            from == EConfigType.CSQTT || to == EConfigType.CSQTT
     }
 }

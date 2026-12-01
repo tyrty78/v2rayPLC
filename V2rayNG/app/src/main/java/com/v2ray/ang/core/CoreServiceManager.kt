@@ -30,6 +30,7 @@ import com.v2ray.ang.trusttunnel.TtProcess
 import com.v2ray.ang.olcrtc.OlcProcess
 import com.v2ray.ang.csqtt.CsqttAnchorConfig
 import com.v2ray.ang.csqtt.CsqttProcess
+import com.v2ray.ang.csqtt.CsqttTunnelSample
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.service.CoreVpnService
 import com.v2ray.ang.service.DialerNativeService
@@ -80,6 +81,13 @@ object CoreServiceManager {
     // from each other. Every stats query feeds this accumulator instead; the failover loop
     // drains it once per sampling window and only queries itself while the speed loop is off.
     private val failoverDownlinkBytes = AtomicLong(0L)
+
+    /**
+     * Whether a default upstream network is known to exist. Set by [networkMonitor]; a false
+     * value suspends failover, because without connectivity no switch can succeed.
+     */
+    @Volatile
+    private var upstreamAvailable = true
 
     @Volatile
     private var isReloading = false
@@ -284,6 +292,7 @@ object CoreServiceManager {
 
         networkMonitor?.unregister()
         networkMonitor = null
+        upstreamAvailable = true
         currentVpnInterface = null
 
         if (isRunning()) {
@@ -336,9 +345,30 @@ object CoreServiceManager {
         val connectivity = service.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         networkMonitor = NetworkMonitor(
             connectivity = connectivity,
-            onUnderlyingNetworksChanged = { networks -> serviceControl?.get()?.setUnderlyingNetworks(networks) },
-            onHandover = { reloadCore() },
+            onUnderlyingNetworksChanged = { networks ->
+                // Without an upstream network no profile can carry traffic: keep the current
+                // one (its client keeps retrying) instead of spending a restart on it.
+                upstreamAvailable = !networks.isNullOrEmpty()
+                serviceControl?.get()?.setUnderlyingNetworks(networks)
+            },
+            onHandover = { handleNetworkHandover() },
         ).also { it.register() }
+    }
+
+    /**
+     * Rebuild the core after the upstream network changed, so outbound server domains resolve
+     * on the new network instead of the one that is gone. A CSQTT profile is exempt: its
+     * tunnel belongs to the csqtt client, which reconnects its own TURN workers on the new
+     * default network, and the Xray anchor has no outbound domains to re-resolve. Restarting
+     * the client here would drop the tunnel while the new network cannot resolve anything yet
+     * and leave the core stopped.
+     */
+    private fun handleNetworkHandover() {
+        if (currentConfig?.configType == EConfigType.CSQTT) {
+            LogUtil.i(AppConfig.TAG, "StartCore-Manager: Network handover on CSQTT, client reconnects itself")
+            return
+        }
+        reloadCore()
     }
 
     /**
@@ -383,8 +413,9 @@ object CoreServiceManager {
      * list (wrapping from the last to the first) and restart the core in place.
      *
      * Only [CoreVpnService] starts the monitor; proxy-only and root modes keep their behavior.
-     * CSQTT profiles are skipped inside the loop: their tunnel bypasses the Xray outbounds,
-     * so neither traffic counters nor the core probe can observe it.
+     * CSQTT profiles take their traffic counters and their probe from the csqtt client, because
+     * the Xray anchor carries no user traffic and the daemon's own sockets cannot enter the
+     * csqtt tunnel (see [probeCsqttTunnelHealth]).
      */
     private fun startFailoverMonitor(service: Service) {
         if (service !is CoreVpnService) return
@@ -392,23 +423,50 @@ object CoreServiceManager {
         failoverPolicy.reset()
         failoverDownlinkBytes.set(0L)
         failoverJob = failoverScope.launch {
+            val initialCsqtt = CsqttProcess.tunnelSample()
+            var csqttDownlinkBaseline = initialCsqtt?.bytesDown ?: 0L
+            var csqttUplinkBaseline = initialCsqtt?.bytesUp ?: 0L
             while (isActive) {
                 delay(FAILOVER_SAMPLE_INTERVAL_MS)
                 if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_PROFILE) ||
-                    !isRunning() || isReloading || currentConfig?.configType == EConfigType.CSQTT
+                    !isRunning() || isReloading || !upstreamAvailable
                 ) {
                     failoverPolicy.reset()
                     failoverDownlinkBytes.set(0L)
+                    val csqtt = CsqttProcess.tunnelSample()
+                    csqttDownlinkBaseline = csqtt?.bytesDown ?: 0L
+                    csqttUplinkBaseline = csqtt?.bytesUp ?: 0L
                     continue
                 }
-                // While the speed loop runs it is the sole stats querier and every query
-                // feeds the accumulator; otherwise sample here so silence is still observed.
-                if (!NotificationManager.isSpeedNotificationActive()) {
-                    queryAllOutboundTrafficStats()
+                val isCsqtt = currentConfig?.configType == EConfigType.CSQTT
+                var uplink = 0L
+                val downlink = if (isCsqtt) {
+                    // csqtt owns the TUN; the client reports cumulative tunnel counters in
+                    // STATS events (every 500 ms). Sample both directions, clamping resets.
+                    val csqtt = CsqttProcess.tunnelSample()
+                    val down = csqtt?.bytesDown ?: 0L
+                    val up = csqtt?.bytesUp ?: 0L
+                    uplink = ProfileFailoverPolicy.downlinkDelta(up, csqttUplinkBaseline)
+                    csqttUplinkBaseline = up
+                    val downDelta = ProfileFailoverPolicy.downlinkDelta(down, csqttDownlinkBaseline)
+                    csqttDownlinkBaseline = down
+                    downDelta
+                } else {
+                    // While the speed loop runs it is the sole stats querier and every query
+                    // feeds the accumulator; otherwise sample here so silence is still observed.
+                    if (!NotificationManager.isSpeedNotificationActive()) {
+                        queryAllOutboundTrafficStats()
+                    }
+                    failoverDownlinkBytes.getAndSet(0L)
                 }
-                val downlink = failoverDownlinkBytes.getAndSet(0L)
                 if (failoverPolicy.onTrafficSample(downlink) != ProfileFailoverPolicy.Decision.PROBE) continue
-                val healthy = probeFailoverHealth()
+                val healthy: Boolean? = if (isCsqtt) {
+                    probeCsqttTunnelHealth(CsqttProcess.tunnelSample(), uplink, downlink)
+                } else {
+                    probeFailoverHealth()
+                }
+                // An inconclusive CSQTT probe (client still connecting) spends no evidence.
+                if (healthy == null) continue
                 if (failoverPolicy.onProbeResult(healthy) == ProfileFailoverPolicy.Decision.SWITCH) {
                     switchToNextProfile()
                 }
@@ -451,10 +509,49 @@ object CoreServiceManager {
     }
 
     /**
-     * Activate the next profile and restart the core in place. The VPN interface, tun2socks
-     * and the foreground notification stay up; only the core config is rebuilt, exactly like
-     * a network-handover reload. A failed reload leaves the core stopped and announces the
-     * failure through the regular [reloadCore] path; the monitor then waits for a new start.
+     * Health probe for a CSQTT profile. The daemon cannot dial through the tunnel itself:
+     * v2rayNG excludes its own package from the VPN, so a daemon socket bypasses the tunnel
+     * and binding it to the VPN network is refused with EPERM by netd. The csqtt client's own
+     * evidence is therefore the probe — a live process, fresh STATS with active TURN workers,
+     * no transport-timeout burst since its last worker connected, and no sustained uplink that
+     * the tunnel swallowed without returning a single downlink byte.
+     *
+     * @return true healthy, false failed, null inconclusive while the client is still connecting
+     */
+    private fun probeCsqttTunnelHealth(
+        sample: CsqttTunnelSample?,
+        uplinkDelta: Long,
+        downlinkDelta: Long,
+    ): Boolean? {
+        val verdict = ProfileFailoverPolicy.csqttTunnelProbe(
+            clientAlive = sample?.clientAlive == true,
+            workers = sample?.workers ?: 0,
+            statsAgeMs = sample?.statsAgeMs,
+            uptimeMs = sample?.uptimeMs ?: 0L,
+            degraded = sample?.degraded ?: true,
+            downlinkDelta = downlinkDelta,
+            uplinkDelta = uplinkDelta,
+        )
+        LogUtil.d(
+            AppConfig.TAG,
+            "StartCore-Manager: Failover CSQTT tunnel probe verdict=$verdict " +
+                "workers=${sample?.workers} statsAge=${sample?.statsAgeMs} degraded=${sample?.degraded} " +
+                "up=$uplinkDelta down=$downlinkDelta"
+        )
+        return verdict
+    }
+
+    /**
+     * Activate the next profile and bring the core back up. Between regular profiles the
+     * restart is in place: the VPN interface, tun2socks and the foreground notification stay
+     * up, only the core config is rebuilt, exactly like a network-handover reload. A failed
+     * reload leaves the core stopped and announces the failure through the regular
+     * [reloadCore] path; the monitor then waits for a new start.
+     *
+     * When either side is a CSQTT profile the interface and tunnel ownership differ (csqtt
+     * owns the TUN with a server-assigned interface, no tun2socks), so the switch goes
+     * through the regular full-restart command instead; the new start rebuilds the interface
+     * and tun2socks for the new profile type and announces stop/start to the UI itself.
      */
     private fun switchToNextProfile() {
         val service = getService() ?: return
@@ -467,10 +564,15 @@ object CoreServiceManager {
             failoverPolicy.reset()
             return
         }
+        val nextConfig = MmkvManager.decodeServerConfig(next)
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Failover rotating profile (VPN), from=$current to=$next")
         MmkvManager.setSelectServer(next)
         failoverPolicy.reset()
         failoverDownlinkBytes.set(0L)
+        if (ProfileFailoverPolicy.requiresFullRestart(currentConfig?.configType, nextConfig?.configType)) {
+            MessageHelper.sendMsg2Service(service, AppConfig.MSG_STATE_RESTART, "")
+            return
+        }
         if (reloadCore()) {
             // A reload does not announce success; the UI must learn the new active profile.
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
