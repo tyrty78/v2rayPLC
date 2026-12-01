@@ -67,3 +67,7 @@ V2rayNG/app/google-services.json
 # Ignore OS-specific files
 Thumbs.db
 .DS_Store
+
+# Ignore JVM heap dumps and the Windows NUL device file that shell redirects create in the repo
+*.hprof
+NUL
