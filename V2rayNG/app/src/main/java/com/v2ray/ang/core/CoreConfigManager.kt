@@ -110,7 +110,11 @@ object CoreConfigManager {
         val json = JsonUtil.parseString(raw)?.takeIf { it.isJsonObject }?.asJsonObject ?: return result
 
         // Inject or remove traffic statistics configuration based on user preference
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true) {
+        if (statsRequiredFor(
+                speedEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED),
+                autoSwitchEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_PROFILE),
+            )
+        ) {
             if (!json.has("stats")) {
                 json.add("stats", JsonObject())
             }
@@ -820,10 +824,21 @@ object CoreConfigManager {
     }
 
     /**
+     * Traffic counters feed both the speed notification and the VPN profile-failover
+     * monitor, so either feature keeps the stats sections in the runtime config.
+     */
+    internal fun statsRequiredFor(speedEnabled: Boolean, autoSwitchEnabled: Boolean): Boolean =
+        speedEnabled || autoSwitchEnabled
+
+    /**
      * Remove speed-test runtime sections when the feature is disabled.
      */
     private fun applySpeedDisabled(v2rayConfig: V2rayConfig) {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) {
+        if (!statsRequiredFor(
+                speedEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED),
+                autoSwitchEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_PROFILE),
+            )
+        ) {
             v2rayConfig.stats = null
             v2rayConfig.policy?.system = null
         }

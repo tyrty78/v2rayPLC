@@ -40,9 +40,11 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import libv2ray.CoreCallbackHandler
@@ -50,8 +52,12 @@ import libv2ray.CoreController
 import libv2ray.ProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicLong
 
 object CoreServiceManager {
+
+    /** Sampling window of the VPN profile-failover monitor. */
+    private const val FAILOVER_SAMPLE_INTERVAL_MS = 5000L
 
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
@@ -60,6 +66,20 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // VPN profile failover: owned by the shared lifecycle manager so stop cancels it before
+    // the core goes down. Kept apart from connectionTestScope, whose children are cancelled
+    // whenever a user delay test starts or the core reloads.
+    private val failoverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var failoverJob: Job? = null
+    private val failoverPolicy = ProfileFailoverPolicy()
+
+    // The native counters reset on every query, so two parallel queriers would steal bytes
+    // from each other. Every stats query feeds this accumulator instead; the failover loop
+    // drains it once per sampling window and only queries itself while the speed loop is off.
+    private val failoverDownlinkBytes = AtomicLong(0L)
 
     @Volatile
     private var isReloading = false
@@ -139,6 +159,7 @@ object CoreServiceManager {
         currentVpnInterface = vpnInterface
         launchCore(service, vpnInterface)
         startNetworkMonitor(service)
+        startFailoverMonitor(service)
     }
 
     @Throws(Exception::class)
@@ -253,6 +274,12 @@ object CoreServiceManager {
      */
     fun stopCoreLoop(): Boolean {
         connectionTestScope.coroutineContext.cancelChildren()
+        // Prevent new failover work before releasing dependencies; a stop racing an in-flight
+        // profile switch follows the same ordering as a stop racing a network-handover reload.
+        failoverJob?.cancel()
+        failoverJob = null
+        failoverPolicy.reset()
+        failoverDownlinkBytes.set(0L)
         val service = getService() ?: return false
 
         networkMonitor?.unregister()
@@ -351,6 +378,106 @@ object CoreServiceManager {
     }
 
     /**
+     * VPN-mode profile failover: watch the proxy downlink while the core runs and, when the
+     * active profile stops passing traffic, activate the next profile below it in the stored
+     * list (wrapping from the last to the first) and restart the core in place.
+     *
+     * Only [CoreVpnService] starts the monitor; proxy-only and root modes keep their behavior.
+     * CSQTT profiles are skipped inside the loop: their tunnel bypasses the Xray outbounds,
+     * so neither traffic counters nor the core probe can observe it.
+     */
+    private fun startFailoverMonitor(service: Service) {
+        if (service !is CoreVpnService) return
+        if (failoverJob != null) return
+        failoverPolicy.reset()
+        failoverDownlinkBytes.set(0L)
+        failoverJob = failoverScope.launch {
+            while (isActive) {
+                delay(FAILOVER_SAMPLE_INTERVAL_MS)
+                if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_PROFILE) ||
+                    !isRunning() || isReloading || currentConfig?.configType == EConfigType.CSQTT
+                ) {
+                    failoverPolicy.reset()
+                    failoverDownlinkBytes.set(0L)
+                    continue
+                }
+                // While the speed loop runs it is the sole stats querier and every query
+                // feeds the accumulator; otherwise sample here so silence is still observed.
+                if (!NotificationManager.isSpeedNotificationActive()) {
+                    queryAllOutboundTrafficStats()
+                }
+                val downlink = failoverDownlinkBytes.getAndSet(0L)
+                if (failoverPolicy.onTrafficSample(downlink) != ProfileFailoverPolicy.Decision.PROBE) continue
+                val healthy = probeFailoverHealth()
+                if (failoverPolicy.onProbeResult(healthy) == ProfileFailoverPolicy.Decision.SWITCH) {
+                    switchToNextProfile()
+                }
+            }
+        }
+    }
+
+    /**
+     * Downlink bytes across proxy outbounds. Direct, blocked and DNS outbounds do not prove
+     * the proxy alive, so they are excluded; custom proxy tags still count.
+     */
+    private fun proxyDownlinkOf(stats: List<OutboundTrafficStat>): Long =
+        stats.asSequence()
+            .filter { it.direction == AppConfig.DOWNLINK }
+            .filter {
+                it.tag != AppConfig.TAG_DIRECT && it.tag != AppConfig.TAG_BLOCKED &&
+                    it.tag != AppConfig.TAG_DNS && it.tag != AppConfig.TAG_DOMESTIC_DNS
+            }
+            .sumOf { it.value }
+
+    /**
+     * Active health probe through the running core, mirroring the user delay test: primary
+     * URL first, fallback second. A reachable test URL proves the profile passes traffic even
+     * when the current workload is upload-only or idle.
+     */
+    private fun probeFailoverHealth(): Boolean {
+        val time = try {
+            coreController.measureDelay(SettingsManager.getDelayTestUrl())
+        } catch (e: Exception) {
+            LogUtil.w(AppConfig.TAG, "StartCore-Manager: Failover probe failed (VPN, health probe)", e)
+            -1L
+        }
+        if (time >= 0L) return true
+        return try {
+            coreController.measureDelay(SettingsManager.getDelayTestUrl(true)) >= 0L
+        } catch (e: Exception) {
+            LogUtil.w(AppConfig.TAG, "StartCore-Manager: Failover fallback probe failed (VPN, health probe)", e)
+            false
+        }
+    }
+
+    /**
+     * Activate the next profile and restart the core in place. The VPN interface, tun2socks
+     * and the foreground notification stay up; only the core config is rebuilt, exactly like
+     * a network-handover reload. A failed reload leaves the core stopped and announces the
+     * failure through the regular [reloadCore] path; the monitor then waits for a new start.
+     */
+    private fun switchToNextProfile() {
+        val service = getService() ?: return
+        if (!isRunning() || isReloading) return
+        val order = MmkvManager.decodeAllServerList().filter { MmkvManager.decodeServerConfig(it) != null }
+        val current = MmkvManager.getSelectServer()
+        val next = ProfileFailoverPolicy.nextProfileGuid(order, current)
+        if (next == null) {
+            // No alternative profile exists; keep the current one and re-evaluate later.
+            failoverPolicy.reset()
+            return
+        }
+        LogUtil.i(AppConfig.TAG, "StartCore-Manager: Failover rotating profile (VPN), from=$current to=$next")
+        MmkvManager.setSelectServer(next)
+        failoverPolicy.reset()
+        failoverDownlinkBytes.set(0L)
+        if (reloadCore()) {
+            // A reload does not announce success; the UI must learn the new active profile.
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
+        }
+    }
+
+    /**
      * Queries and resets all outbound traffic counters in one core call.
      * Go side format: tag,direction,value;tag,direction,value;
      */
@@ -379,6 +506,11 @@ object CoreServiceManager {
             )
         }
 //        LogUtil.d(AppConfig.TAG, "Queried outbound traffic stats: $result")
+        // Feed the failover monitor: counters reset on read, so every querier's sample must
+        // be accumulated here or the monitor and the speed loop would steal bytes from each other.
+        if (failoverJob != null) {
+            failoverDownlinkBytes.addAndGet(proxyDownlinkOf(result))
+        }
         return result
     }
 

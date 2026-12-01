@@ -58,6 +58,13 @@ object NotificationManager {
     }
 
     /**
+     * Whether the speed update loop is currently sampling traffic stats. The core counters
+     * reset on every query, so the VPN failover monitor must not query them in parallel;
+     * it consumes the accumulated samples instead while this loop runs.
+     */
+    fun isSpeedNotificationActive(): Boolean = speedNotificationJob?.isActive == true
+
+    /**
      * Shows the notification.
      * @param currentConfig The current profile configuration.
      */

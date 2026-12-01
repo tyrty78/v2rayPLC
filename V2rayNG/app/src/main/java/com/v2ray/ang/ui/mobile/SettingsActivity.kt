@@ -128,6 +128,7 @@ fun SettingsScreen(
     var hevTunLogLevel by rememberMmkvString(AppConfig.PREF_HEV_TUNNEL_LOGLEVEL, AppConfig.DEFAULT_HEV_TUNNEL_LOGLEVEL)
     var hevTunRwTimeout by rememberMmkvString(AppConfig.PREF_HEV_TUNNEL_RW_TIMEOUT, "")
     var useHevTun by rememberMmkvBool(AppConfig.PREF_USE_HEV_TUNNEL, true)
+    var autoSwitchProfile by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_PROFILE, false)
 
     var enableLocalProxy by rememberMmkvBool(AppConfig.PREF_ENABLE_LOCAL_PROXY, true)
     var socksPort by rememberMmkvString(AppConfig.PREF_SOCKS_PORT, "")
@@ -383,6 +384,13 @@ fun SettingsScreen(
                     enabled = hevTunEnabled,
                     keyboardNumber = true,
                     onValueChanged = { hevTunRwTimeout = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_switch_profile),
+                    summary = stringResource(R.string.summary_pref_auto_switch_profile),
+                    checked = autoSwitchProfile,
+                    enabled = isVpn,
+                    onCheckedChange = { autoSwitchProfile = it }
                 )
             }
 

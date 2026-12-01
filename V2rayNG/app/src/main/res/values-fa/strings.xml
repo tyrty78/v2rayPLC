@@ -223,6 +223,8 @@
 
     <string name="title_pref_speed_enabled">فعال کردن نمایش سرعت</string>
     <string name="summary_pref_speed_enabled">نمایش سرعت‌های فعلی در اعلان.\nنماد نشان می‌دهد ترافیک پروکسی بیشتر است یا ترافیک مستقیم.</string>
+    <string name="title_pref_auto_switch_profile">تعویض خودکار پروفایل</string>
+    <string name="summary_pref_auto_switch_profile">در حالت VPN، اگر پروفایل فعال از انتقال ترافیک باز بماند، برنامه به پروفایل بعدی در فهرست می‌رود و اتصال را دوباره راه‌اندازی می‌کند. پس از آخرین پروفایل به اولین پروفایل برمی‌گردد.</string>
 
     <string name="title_pref_sniffing_enabled">فعال‌سازی تشخیص دامنهٔ مقصد در ترافیک (Sniffing)</string>
     <string name="summary_pref_sniffing_enabled">شناسایی دامنه‌های مقصد از ترافیک (به‌طور پیش‌فرض فعال است).</string>

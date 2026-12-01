@@ -223,6 +223,8 @@
 
     <string name="title_pref_speed_enabled">ره وندن نشووݩ داڌن سورعت</string>
     <string name="summary_pref_speed_enabled">سورعت هیم سکویی من وارسۊوی نشووݩ داڌه ابۊ.\nنماڌ نشووݩ اده ک ترافیک پروکسی قلوه هڌ یا ترافیک موستقیم.</string>
+    <string name="title_pref_auto_switch_profile">عوض کردن خودکار پروفایل</string>
+    <string name="summary_pref_auto_switch_profile">من حالت VPN، ٱر پروفایل فعال ترافیک رد نکئه، برنامه مو پروفایل بعدی من لیست مینه و اتصال نۊ دوباره ره میندازه. پئی آخرین پروفایل، مو اولی برمیگرده.</string>
 
     <string name="title_pref_sniffing_enabled">ره وندن و در کشیڌن نوم دامنه موورد نزر (Sniffing)</string>
     <string name="summary_pref_sniffing_enabled">قپ ریت سی و در کشیڌن نوم دامنه واقعی ز کتنا (پؽش فرز رۊشن هڌ)</string>

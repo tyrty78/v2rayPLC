@@ -274,6 +274,8 @@
 
     <string name="title_pref_speed_enabled">Enable speed display</string>
     <string name="summary_pref_speed_enabled">Show current speeds in the notification.\nThe icon indicates whether proxy or direct traffic is dominant.</string>
+    <string name="title_pref_auto_switch_profile">Auto switch profile</string>
+    <string name="summary_pref_auto_switch_profile">In VPN mode, when the active profile stops passing traffic, switch to the next profile in the list and restart the connection. After the last profile, wrap to the first.</string>
 
     <string name="title_pref_sniffing_enabled">Enable Sniffing</string>
     <string name="summary_pref_sniffing_enabled">Detect destination domains from traffic (enabled by default).</string>

@@ -274,6 +274,8 @@
 
     <string name="title_pref_speed_enabled">Показывать скорость</string>
     <string name="summary_pref_speed_enabled">Показывать текущую скорость в уведомлении.\nЗначок указывает, какой трафик преобладает: через прокси или напрямую.</string>
+    <string name="title_pref_auto_switch_profile">Автопереключение профиля</string>
+    <string name="summary_pref_auto_switch_profile">В режиме VPN, если активный профиль перестал пропускать трафик, приложение переключится на следующий профиль в списке и перезапустит подключение. После последнего профиля — переход к первому.</string>
 
     <string name="title_pref_sniffing_enabled">Анализировать трафик (sniffing)</string>
     <string name="summary_pref_sniffing_enabled">Определять домены назначения в трафике (по умолчанию включено)</string>

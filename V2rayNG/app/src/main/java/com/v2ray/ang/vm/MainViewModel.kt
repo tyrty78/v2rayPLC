@@ -235,6 +235,8 @@ class MainViewModel(
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
             MainServiceEvent.StateStartSuccess -> {
                 toastSuccess(R.string.toast_services_success)
+                // The daemon may have activated another profile (VPN failover); sync the selection.
+                refreshSelectedGuid()
                 updateRunningState(true)
             }
 

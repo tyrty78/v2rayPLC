@@ -223,6 +223,8 @@
 
     <string name="title_pref_speed_enabled">启用速度显示</string>
     <string name="summary_pref_speed_enabled">在通知中显示当前速度。\n图标指示代理流量或直连流量哪一方占主导。</string>
+    <string name="title_pref_auto_switch_profile">自动切换配置</string>
+    <string name="summary_pref_auto_switch_profile">VPN 模式下，当活动配置停止传输流量时，自动切换到列表中的下一个配置并重新连接。最后一个配置之后回到第一个。</string>
 
     <string name="title_pref_sniffing_enabled">启用流量探测 (Sniffing)</string>
     <string name="summary_pref_sniffing_enabled">从流量中探测目标域名（默认启用）。</string>

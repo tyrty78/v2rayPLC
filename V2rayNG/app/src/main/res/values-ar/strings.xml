@@ -223,6 +223,8 @@
 
     <string name="title_pref_speed_enabled">تمكين عرض السرعة</string>
     <string name="summary_pref_speed_enabled">عرض سرعات الاتصال الحالية في الإشعار.\nتوضح الأيقونة ما إذا كانت حركة الوكيل أم الحركة المباشرة هي الغالبة.</string>
+    <string name="title_pref_auto_switch_profile">تبديل الملف الشخصي تلقائيًا</string>
+    <string name="summary_pref_auto_switch_profile">في وضع VPN، إذا توقف الملف الشخصي النشط عن تمرير حركة البيانات، ينتقل التطبيق إلى الملف الشخصي التالي في القائمة ويعيد تشغيل الاتصال. بعد آخر ملف شخصي يعود إلى الأول.</string>
 
     <string name="title_pref_sniffing_enabled">تفعيل اكتشاف نطاقات الوجهة (Sniffing)</string>
     <string name="summary_pref_sniffing_enabled">اكتشاف نطاقات الوجهة من حركة المرور (مفعّل افتراضيًا).</string>
