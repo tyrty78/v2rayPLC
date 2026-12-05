@@ -75,6 +75,13 @@ app (`../V2rayNG/gradle/libs.versions.toml`). Build with the app's wrapper:
 cd V2rayNG && ./gradlew -p ../plugin-csqtt assembleDebug
 ```
 
+A plugin project has no `local.properties` of its own and Gradle never inherits the app's, so point it at the SDK
+through the environment first — otherwise every plugin task stops with `SDK location not found`:
+
+```powershell
+$env:ANDROID_HOME = 'F:\AndroidSdk'    # the same SDK path as V2rayNG/local.properties
+```
+
 The native executable is not committed; stage it into `plugin-*/src/main/jniLibs/<abi>/` first.
 
 ### CSQTT (`plugin-csqtt`)
