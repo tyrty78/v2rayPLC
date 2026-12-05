@@ -58,6 +58,16 @@ class CsqttOptionsTest {
     }
 
     @Test
+    fun workerCountIsBounded() {
+        assertEquals(4, CsqttOptions.workers(profile().apply { csqttWorkers = 4 }))
+        assertEquals(CsqttOptions.DEFAULT_WORKERS, CsqttOptions.workers(profile().apply { csqttWorkers = 0 }))
+        assertEquals(CsqttOptions.DEFAULT_WORKERS, CsqttOptions.workers(profile().apply { csqttWorkers = -5 }))
+        assertEquals(CsqttOptions.MAX_WORKERS, CsqttOptions.workers(profile().apply { csqttWorkers = 1_000_000 }))
+        assertEquals(CsqttOptions.MAX_WORKERS, CsqttOptions.clampWorkers(CsqttOptions.MAX_WORKERS + 1))
+        assertEquals(CsqttOptions.DEFAULT_WORKERS, CsqttOptions.clampWorkers(null))
+    }
+
+    @Test
     fun invalidEnumValuesFallBackToDefaults() {
         val p = profile().apply {
             csqttTurnTransport = "bogus"

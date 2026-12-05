@@ -101,6 +101,11 @@ MASQUE/HYSTERIA2 — те же места швов.
 
 Для Android 11+ нужен `<queries>` в манифесте v2rayNG (package visibility).
 
+Плагин собирается не в этом репозитории, поэтому `NativePluginTrust` (`com.v2ray.ang.core`)
+принимает только закреплённый пакет и закреплённый сертификат автора
+(`NAIVE_CERT_SHA256`, `CN=klzgrad`), а также путь внутри `nativeLibraryDir` этого пакета.
+При смене ключа автора отпечаток обновляется вручную — порядок описан в `docs/SECURITY.md`.
+
 ## 5. Маппинг полей профиля (без правок ProfileItem)
 
 | Поле ProfileItem | Смысл для NaiveProxy |

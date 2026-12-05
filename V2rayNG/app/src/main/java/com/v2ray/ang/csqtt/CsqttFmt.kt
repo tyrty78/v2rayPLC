@@ -61,7 +61,8 @@ object CsqttFmt : FmtBase() {
         config.csqttTurn = params["turn"]?.takeIf { it.isNotBlank() }
         config.csqttTurnPort = params["port"]?.takeIf { it.isNotBlank() }
         config.csqttCustomTurnIps = params["ctips"]?.takeIf { it.isNotBlank() }
-        config.csqttWorkers = params["n"]?.toIntOrNull()
+        // A deep link is untrusted input: drop non-positive counts and cap the value.
+        config.csqttWorkers = params["n"]?.toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(CsqttOptions.MAX_WORKERS)
         config.csqttObfs = params["obfs"]?.takeIf { it.isNotBlank() }
         config.csqttTurnTransport = params["tt"]?.takeIf { it.isNotBlank() }
         config.csqttSrtpMode = params["srtp"]?.takeIf { it.isNotBlank() }

@@ -38,6 +38,14 @@ data class CsqttEndpoint(
  */
 object CsqttOptions {
     const val DEFAULT_WORKERS = 18
+
+    /**
+     * Upper bound for the client's worker count. The client spreads the tunnel over this many
+     * carrier workers, so an imported deep link is capped instead of asking for an unbounded
+     * number of threads and sockets.
+     */
+    const val MAX_WORKERS = 64
+
     const val DEFAULT_OBFS = "unified"
     const val DEFAULT_TURN_TRANSPORT = "udp"
     const val DEFAULT_SRTP_MODE = "auto"
@@ -60,8 +68,16 @@ object CsqttOptions {
     fun vkHashes(profile: ProfileItem): String = profile.csqttVkHashes.orEmpty().trim()
     fun password(profile: ProfileItem): String = profile.csqttPassword.orEmpty()
 
-    fun workers(profile: ProfileItem): Int =
-        profile.csqttWorkers?.takeIf { it > 0 } ?: DEFAULT_WORKERS
+    fun workers(profile: ProfileItem): Int = clampWorkers(profile.csqttWorkers)
+
+    /**
+     * Bounds a worker count that came from a deep link or the editor. Missing and non-positive
+     * values fall back to [DEFAULT_WORKERS]; larger values are capped at [MAX_WORKERS].
+     */
+    fun clampWorkers(value: Int?): Int = when {
+        value == null || value <= 0 -> DEFAULT_WORKERS
+        else -> value.coerceAtMost(MAX_WORKERS)
+    }
 
     fun obfs(profile: ProfileItem): String =
         profile.csqttObfs?.takeIf { it in OBFS_MODES } ?: DEFAULT_OBFS

@@ -184,7 +184,8 @@ object CoreServiceManager {
             return
         }
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
+        // The generated Xray config carries UUIDs, passwords and private keys; log its size only.
+        LogUtil.d(AppConfig.TAG, "StartCore-Manager: Xray config built (${result.content.length} chars)")
         if (!result.status) {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }

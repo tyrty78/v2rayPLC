@@ -1,12 +1,7 @@
 package com.v2ray.ang.naive
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import com.v2ray.ang.AppConfig
-import com.v2ray.ang.util.LogUtil
-import java.io.File
+import com.v2ray.ang.core.NativePluginTrust
 
 /**
  * Discovers the separately-installed, SagerNet-compatible NaiveProxy plugin.
@@ -15,38 +10,15 @@ import java.io.File
  * ACTION_NATIVE_PLUGIN with meta-data id "naive-plugin"; calling "sagernet:getExecutable"
  * returns the absolute path of the executable naive binary in the plugin's nativeLibraryDir.
  * Android 11+ package visibility is granted via <queries> in the app manifest.
+ *
+ * Unlike the three plugins built in this repository, the NaiveProxy plugin ships from the
+ * naiveproxy project, so [NativePluginTrust] accepts only its pinned package and pinned author
+ * certificate (the app's own certificate is accepted too, for self-built plugins).
  */
 object NaivePlugin {
-    private const val ACTION_NATIVE_PLUGIN = "io.nekohasekai.sagernet.plugin.ACTION_NATIVE_PLUGIN"
-    private const val METADATA_KEY_ID = "io.nekohasekai.sagernet.plugin.id"
-    private const val METHOD_GET_EXECUTABLE = "sagernet:getExecutable"
-    private const val EXTRA_ENTRY = "io.nekohasekai.sagernet.plugin.EXTRA_ENTRY"
     private const val PLUGIN_ID = "naive-plugin"
 
     /** @return absolute path to the executable naive binary, or null when the plugin is absent. */
-    fun findExecutable(context: Context): String? {
-        return try {
-            val providers = context.packageManager.queryIntentContentProviders(
-                Intent(ACTION_NATIVE_PLUGIN), PackageManager.GET_META_DATA
-            )
-            for (info in providers) {
-                val providerInfo = info.providerInfo ?: continue
-                val id = providerInfo.metaData?.getString(METADATA_KEY_ID) ?: continue
-                if (id != PLUGIN_ID) continue
-                val authority = providerInfo.authority ?: continue
-
-                val result = context.contentResolver.call(
-                    Uri.parse("content://$authority"), METHOD_GET_EXECUTABLE, null, null
-                ) ?: continue
-                val path = result.getString(EXTRA_ENTRY) ?: continue
-                if (path.isNotEmpty() && File(path).canExecute()) {
-                    return path
-                }
-            }
-            null
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "NaivePlugin: failed to query plugin", e)
-            null
-        }
-    }
+    fun findExecutable(context: Context): String? =
+        NativePluginTrust.findExecutable(context, PLUGIN_ID, NativePluginTrust.NAIVE_PACKAGE)
 }

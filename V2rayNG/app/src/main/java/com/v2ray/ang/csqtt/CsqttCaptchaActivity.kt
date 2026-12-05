@@ -2,8 +2,9 @@ package com.v2ray.ang.csqtt
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -40,9 +41,13 @@ import com.v2ray.ang.util.LogUtil
  */
 class CsqttCaptchaActivity : ComponentActivity() {
     private var captchaWebView: WebView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var resultPoller: Runnable? = null
+    private var resultHandled = false
 
     private val interceptorJSCode = """
         (function() {
+            ${CsqttCaptchaJs.SINK_JS}
             if (window.__csqtt_interceptor_installed) return;
             window.__csqtt_interceptor_installed = true;
             const origFetch = window.fetch;
@@ -55,9 +60,9 @@ class CsqttCaptchaActivity : ComponentActivity() {
                     try {
                         const data = await clone.json();
                         if (data.response && data.response.success_token) {
-                            window.CsqttCaptcha.onSuccess(data.response.success_token);
+                            window.__csqttSetResult('${CsqttCaptchaJs.SUCCESS}', data.response.success_token);
                         } else if (data.error) {
-                            window.CsqttCaptcha.onError(JSON.stringify(data.error));
+                            window.__csqttSetResult('${CsqttCaptchaJs.ERROR}', JSON.stringify(data.error));
                         }
                     } catch(e) {}
                     return response;
@@ -77,9 +82,9 @@ class CsqttCaptchaActivity : ComponentActivity() {
                         try {
                             const data = JSON.parse(xhr.responseText);
                             if (data.response && data.response.success_token) {
-                                window.CsqttCaptcha.onSuccess(data.response.success_token);
+                                window.__csqttSetResult('${CsqttCaptchaJs.SUCCESS}', data.response.success_token);
                             } else if (data.error) {
-                                window.CsqttCaptcha.onError(JSON.stringify(data.error));
+                                window.__csqttSetResult('${CsqttCaptchaJs.ERROR}', JSON.stringify(data.error));
                             }
                         } catch(e) {}
                     });
@@ -93,7 +98,7 @@ class CsqttCaptchaActivity : ComponentActivity() {
         (function() {
             document.addEventListener('click', function(e) {
                 if (e.target.closest('.vkc__ModalCardBase-module__dismiss')) {
-                    window.CsqttCaptcha.onCancelAndStop();
+                    window.__csqttSetResult('${CsqttCaptchaJs.CANCEL}', '');
                 }
             });
             const style = document.createElement('style');
@@ -151,26 +156,6 @@ class CsqttCaptchaActivity : ComponentActivity() {
                                         allowContentAccess = false
                                         cacheMode = WebSettings.LOAD_DEFAULT
                                     }
-                                    addJavascriptInterface(object {
-                                        @JavascriptInterface
-                                        fun onSuccess(token: String) {
-                                            CsqttManualCaptcha.notifyResult(Result.success(token))
-                                            finish()
-                                        }
-
-                                        @JavascriptInterface
-                                        fun onError(err: String) {
-                                            CsqttManualCaptcha.notifyResult(Result.failure(Exception("VK Captcha error: $err")))
-                                            finish()
-                                        }
-
-                                        @JavascriptInterface
-                                        fun onCancelAndStop() {
-                                            CsqttManualCaptcha.onCancelAndStop?.invoke()
-                                            CsqttManualCaptcha.notifyResult(Result.failure(Exception("Cancelled and stopped by user")))
-                                            finish()
-                                        }
-                                    }, "CsqttCaptcha")
                                     webViewClient = object : WebViewClient() {
                                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                                             !CsqttCaptchaUriPolicy.isAllowed(request.url.toString())
@@ -189,6 +174,7 @@ class CsqttCaptchaActivity : ComponentActivity() {
                                     }
                                     webChromeClient = WebChromeClient()
                                     loadUrl(redirectUri)
+                                    startResultPoller(this)
                                 }
                             }
                         )
@@ -201,11 +187,51 @@ class CsqttCaptchaActivity : ComponentActivity() {
         }
     }
 
+    /** Polls the page global the injected script writes to; no JavaScript interface is used. */
+    private fun startResultPoller(webView: WebView) {
+        stopResultPoller()
+        val poller = object : Runnable {
+            override fun run() {
+                if (isFinishing || resultHandled || captchaWebView !== webView) return
+                webView.evaluateJavascript(CsqttCaptchaJs.READ_JS) { raw ->
+                    CsqttCaptchaJs.parse(raw)?.let { handleResult(it) }
+                }
+                mainHandler.postDelayed(this, RESULT_POLL_MS)
+            }
+        }
+        resultPoller = poller
+        mainHandler.postDelayed(poller, RESULT_POLL_MS)
+    }
+
+    private fun stopResultPoller() {
+        resultPoller?.let { mainHandler.removeCallbacks(it) }
+        resultPoller = null
+    }
+
+    private fun handleResult(result: CsqttCaptchaJs.Result) {
+        if (resultHandled) return
+        resultHandled = true
+        stopResultPoller()
+        when (result.kind) {
+            CsqttCaptchaJs.SUCCESS -> CsqttManualCaptcha.notifyResult(Result.success(result.value))
+            CsqttCaptchaJs.CANCEL -> {
+                CsqttManualCaptcha.onCancelAndStop?.invoke()
+                CsqttManualCaptcha.notifyResult(Result.failure(Exception("Cancelled and stopped by user")))
+            }
+            else -> CsqttManualCaptcha.notifyResult(Result.failure(Exception("VK Captcha error: ${result.value}")))
+        }
+        finish()
+    }
+
+    private companion object {
+        const val RESULT_POLL_MS = 100L
+    }
+
     override fun onDestroy() {
+        stopResultPoller()
         captchaWebView?.let { webView ->
             runCatching {
                 webView.stopLoading()
-                webView.removeJavascriptInterface("CsqttCaptcha")
                 webView.webViewClient = WebViewClient()
                 webView.webChromeClient = null
                 webView.loadUrl("about:blank")

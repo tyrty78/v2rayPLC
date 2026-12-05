@@ -51,7 +51,8 @@ class TProxyService(
             writeText(configContent)
         }
 //        LogUtil.i(AppConfig.TAG, "Config file created: ${configFile.absolutePath}")
-        LogUtil.d(AppConfig.TAG, "HevSocks5Tunnel Config content:\n$configContent")
+        // The hev config carries the SOCKS username and password; log its size only.
+        LogUtil.d(AppConfig.TAG, "HevSocks5Tunnel config written (${configContent.length} chars)")
 
         try {
 //            LogUtil.i(AppConfig.TAG, "TProxyStartService...")

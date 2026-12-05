@@ -70,6 +70,16 @@ class CsqttFmtTest {
     }
 
     @Test
+    fun workerCountFromLinkIsBounded() {
+        val huge = requireNotNull(CsqttFmt.parse("csqtt://h:1?vk=h&pw=p&n=1000000"))
+        assertEquals(CsqttOptions.MAX_WORKERS, huge.csqttWorkers)
+        val zero = requireNotNull(CsqttFmt.parse("csqtt://h:1?vk=h&pw=p&n=0"))
+        assertNull(zero.csqttWorkers)
+        val negative = requireNotNull(CsqttFmt.parse("csqtt://h:1?vk=h&pw=p&n=-3"))
+        assertNull(negative.csqttWorkers)
+    }
+
+    @Test
     fun unknownQueryKeysAreIgnored() {
         val config = requireNotNull(CsqttFmt.parse("csqtt://h:1?vk=x&pw=y&future=zzz"))
         assertEquals("x", config.csqttVkHashes)

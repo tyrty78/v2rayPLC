@@ -37,6 +37,10 @@ Xray core ──socks──> 127.0.0.1:<stagedPort> ──> olcrtc CLI (libolcrt
 * call `sagernet:getExecutable` → `EXTRA_ENTRY` с абсолютным путём к бинарнику;
   проверяется `File.canExecute()`.
 
+Перед обращением к провайдеру `NativePluginTrust` (пакет `com.v2ray.ang.core`) проверяет
+пакет-владельца `com.v2ray.ang.plc.plugin.olcrtc`, совпадение подписи с подписью приложения и
+то, что возвращённый путь лежит в `nativeLibraryDir` этого пакета (`docs/SECURITY.md`).
+
 Видимость пакетов на Android 11+ уже обеспечена существующим `QUERY_ALL_PACKAGES`.
 
 Запуск: `ProcessBuilder(executable, <config.yaml>)` — CLI принимает ровно один аргумент

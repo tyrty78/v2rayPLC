@@ -8,6 +8,18 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.util.LogUtil
 
+/**
+ * Locale/Tasker plugin entry point (`FIRE_SETTING`).
+ *
+ * Reviewed during the 2.4.5 security pass: the receiver must stay exported because Tasker,
+ * MacroDroid, Automate and other Locale-protocol hosts are third-party apps. A signature-level
+ * permission or a sender allowlist would break every host whose signature we do not pin, and
+ * Android only exposes the sender identity (`getSentFromUid`) from API 34, so older releases
+ * cannot tell a task host from any other app either. The payload is limited to a switch and a
+ * profile GUID, so a hostile broadcast can start or stop the tunnel for an already configured
+ * profile but cannot execute commands or reach app data. Accepted risk, documented in
+ * docs/SECURITY.md.
+ */
 class TaskerReceiver : BroadcastReceiver() {
 
     /**

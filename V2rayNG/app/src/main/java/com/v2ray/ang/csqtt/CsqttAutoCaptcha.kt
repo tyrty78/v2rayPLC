@@ -7,7 +7,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -38,6 +37,7 @@ import kotlin.random.Random
 object CsqttAutoCaptcha {
     private const val CAPTCHA_TIMEOUT_MS = 10_000L
     private const val WV_CREATE_TIMEOUT_MS = 3_000L
+    private const val RESULT_POLL_MS = 100L
     const val ERROR_SLIDER_DETECTED = "slider_detected"
 
     private val VIEWPORT_WIDTHS = intArrayOf(356, 358, 360, 362, 364, 366, 368)
@@ -54,6 +54,7 @@ object CsqttAutoCaptcha {
 
     private val pendingResult = AtomicReference<CompletableDeferred<Result<String>>?>(null)
     private val postClickSliderWatcher = AtomicReference<Runnable?>(null)
+    private val resultPoller = AtomicReference<Runnable?>(null)
 
     @Volatile
     private var currentWebView: WebView? = null
@@ -62,6 +63,7 @@ object CsqttAutoCaptcha {
 
     private val interceptorJSCode = """
         (function() {
+            ${CsqttCaptchaJs.SINK_JS}
             if (window.__csqtt_interceptor_installed) return;
             window.__csqtt_interceptor_installed = true;
 
@@ -75,11 +77,11 @@ object CsqttAutoCaptcha {
                     try {
                         const data = await clone.json();
                         if (data.response && data.response.success_token) {
-                            window.CsqttCaptcha.onSuccess(data.response.success_token);
+                            window.__csqttSetResult('${CsqttCaptchaJs.SUCCESS}', data.response.success_token);
                         } else if (data.response && data.response.show_captcha_type === 'slider') {
-                            window.CsqttCaptcha.onSliderDetected('check_response');
+                            window.__csqttSetResult('${CsqttCaptchaJs.SLIDER}', 'check_response');
                         } else if (data.error) {
-                            window.CsqttCaptcha.onError(JSON.stringify(data.error));
+                            window.__csqttSetResult('${CsqttCaptchaJs.ERROR}', JSON.stringify(data.error));
                         }
                     } catch(e) {}
                     return response;
@@ -100,11 +102,11 @@ object CsqttAutoCaptcha {
                         try {
                             const data = JSON.parse(xhr.responseText);
                             if (data.response && data.response.success_token) {
-                                window.CsqttCaptcha.onSuccess(data.response.success_token);
+                                window.__csqttSetResult('${CsqttCaptchaJs.SUCCESS}', data.response.success_token);
                             } else if (data.response && data.response.show_captcha_type === 'slider') {
-                                window.CsqttCaptcha.onSliderDetected('check_response');
+                                window.__csqttSetResult('${CsqttCaptchaJs.SLIDER}', 'check_response');
                             } else if (data.error) {
-                                window.CsqttCaptcha.onError(JSON.stringify(data.error));
+                                window.__csqttSetResult('${CsqttCaptchaJs.ERROR}', JSON.stringify(data.error));
                             }
                         } catch(e) {}
                     });
@@ -183,8 +185,6 @@ object CsqttAutoCaptcha {
                         cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
                     }
 
-                    addJavascriptInterface(CaptchaJSBridge(), "CsqttCaptcha")
-
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                             super.onPageStarted(view, url, favicon)
@@ -230,6 +230,7 @@ object CsqttAutoCaptcha {
                 }
                 webView = wv
                 currentWebView = wv
+                startResultPoller(wv)
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "CsqttAutoCaptcha: create WebView failed", e)
                 webView = null
@@ -255,6 +256,7 @@ object CsqttAutoCaptcha {
     }
 
     private fun destroyCurrentWebView() {
+        stopResultPoller()
         val wv = activeWebView() ?: return
         currentWebView = null
         postClickSliderWatcher.getAndSet(null)?.let { mainHandler.removeCallbacks(it) }
@@ -263,7 +265,6 @@ object CsqttAutoCaptcha {
             try {
                 wv.stopLoading()
                 wv.loadUrl("about:blank")
-                try { wv.removeJavascriptInterface("CsqttCaptcha") } catch (_: Exception) {}
                 wv.webViewClient = WebViewClient()
                 wv.webChromeClient = null
                 wv.onPause()
@@ -416,29 +417,47 @@ object CsqttAutoCaptcha {
         }, holdTime)
     }
 
-    private class CaptchaJSBridge {
-        @JavascriptInterface
-        fun onSuccess(token: String) {
-            notifyResult(Result.success(token))
+    /**
+     * Polls the page global the injected script writes to. The page has no JavaScript
+     * interface to call into (see [CsqttCaptchaJs]), so Kotlin reads the first reported result
+     * from the page instead.
+     */
+    private fun startResultPoller(webView: WebView) {
+        stopResultPoller()
+        val poller = object : Runnable {
+            override fun run() {
+                if (!isTunnelActive || activeWebView() !== webView || pendingResult.get() == null) return
+                webView.evaluateJavascript(CsqttCaptchaJs.READ_JS) { raw ->
+                    CsqttCaptchaJs.parse(raw)?.let { handleResult(it) }
+                }
+                mainHandler.postDelayed(this, RESULT_POLL_MS)
+            }
         }
+        resultPoller.set(poller)
+        mainHandler.postDelayed(poller, RESULT_POLL_MS)
+    }
 
-        @JavascriptInterface
-        fun onSliderDetected(source: String) {
-            notifyResult(Result.failure(IllegalStateException(ERROR_SLIDER_DETECTED)))
-        }
+    private fun stopResultPoller() {
+        resultPoller.getAndSet(null)?.let { mainHandler.removeCallbacks(it) }
+    }
 
-        @JavascriptInterface
-        fun onError(error: String) {
-            notifyResult(Result.failure(Exception("VK: $error")))
+    private fun handleResult(result: CsqttCaptchaJs.Result) {
+        when (result.kind) {
+            CsqttCaptchaJs.SUCCESS -> notifyResult(Result.success(result.value))
+            CsqttCaptchaJs.SLIDER -> notifyResult(Result.failure(IllegalStateException(ERROR_SLIDER_DETECTED)))
+            CsqttCaptchaJs.CANCEL -> notifyResult(Result.failure(CancellationException("captcha cancelled")))
+            else -> notifyResult(Result.failure(Exception("VK: ${result.value}")))
         }
     }
 
     private fun notifyResult(result: Result<String>) {
+        stopResultPoller()
         val deferred = pendingResult.getAndSet(null) ?: return
         if (!deferred.isCompleted) deferred.complete(result)
     }
 
     private fun cancelPendingResult(reason: String) {
+        stopResultPoller()
         val deferred = pendingResult.getAndSet(null) ?: return
         if (!deferred.isCompleted) deferred.complete(Result.failure(CancellationException(reason)))
     }

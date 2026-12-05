@@ -14,6 +14,7 @@ import com.v2ray.ang.AppConfig.WIREGUARD_LOCAL_ADDRESS_V6
 import com.v2ray.ang.AppConfig.WIREGUARD_LOCAL_MTU
 import com.v2ray.ang.AppConfig.WIREGUARD_LOCAL_REMOTE_DNS
 import com.v2ray.ang.AppConfig.XDRIVE_SERVICE_GOOGLE_DRIVE
+import com.v2ray.ang.csqtt.CsqttOptions
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
@@ -346,7 +347,7 @@ class ServerUiState(
             csqttTurn = if (isCsqtt) csqttTurn.nullIfBlank() else null,
             csqttTurnPort = if (isCsqtt) csqttTurnPort.nullIfBlank() else null,
             csqttCustomTurnIps = if (isCsqtt) csqttCustomTurnIps.nullIfBlank() else null,
-            csqttWorkers = if (isCsqtt) csqttWorkers.toIntOrNull() else null,
+            csqttWorkers = if (isCsqtt) csqttWorkers.toIntOrNull()?.let { CsqttOptions.clampWorkers(it) } else null,
             csqttObfs = if (isCsqtt) csqttObfs.nullIfBlank() else null,
             csqttTurnTransport = if (isCsqtt) csqttTurnTransport.nullIfBlank() else null,
             csqttSrtpMode = if (isCsqtt) csqttSrtpMode.nullIfBlank() else null,

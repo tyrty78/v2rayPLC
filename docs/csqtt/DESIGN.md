@@ -21,7 +21,10 @@ exactly like the native csqtt app (`TunVpnService.sendTunFd`).
 - `NativePluginProvider` answers `sagernet:getExecutable` with the binary path.
 - meta-data id `csqtt-plugin`, authority `com.v2ray.ang.plc.plugin.csqtt.nativeplugin`.
 
-`CsqttPlugin.findExecutable` discovers it via `ACTION_NATIVE_PLUGIN` (QUERY_ALL_PACKAGES).
+`CsqttPlugin.findExecutable` discovers it via `ACTION_NATIVE_PLUGIN` (QUERY_ALL_PACKAGES) and
+delegates the trust checks to `com.v2ray.ang.core.NativePluginTrust`: pinned package
+`com.v2ray.ang.plc.plugin.csqtt`, signature equal to the app's own certificate, and a path
+inside that package's `nativeLibraryDir` (see `docs/SECURITY.md`).
 
 ## Host package `com.v2ray.ang.csqtt`
 

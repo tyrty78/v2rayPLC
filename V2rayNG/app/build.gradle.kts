@@ -18,6 +18,8 @@ val releaseSigning = Properties().apply {
 val hasReleaseSigning = !releaseSigning.getProperty("storeFile").isNullOrBlank()
 
 android {
+    ndkVersion = "30.0.16248370"
+
     namespace = "com.v2ray.ang"
     compileSdk {
         version = release(37) {
@@ -29,8 +31,8 @@ android {
         applicationId = "com.v2ray.ang.plc"
         minSdk = 24
         targetSdk = 37
-        versionCode = 764
-        versionName = "2.4.4"
+        versionCode = 765
+        versionName = "2.4.5"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

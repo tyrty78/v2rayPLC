@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<network-security-config xmlns:tools="http://schemas.android.com/tools">
+<!--
+    Cleartext stays enabled because subscription URLs and proxy endpoints are user supplied and
+    may be plain HTTP. User-installed CAs are deliberately NOT trusted: a VPN client's own HTTPS
+    traffic (subscriptions, remote API calls) is exactly what a local MITM proxy targets, and the
+    app never needs a private CA for its own requests.
+-->
+<network-security-config>
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
-            <certificates
-                src="user"
-                tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
 </network-security-config>
