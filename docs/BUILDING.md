@@ -19,7 +19,7 @@ maintainer's machine — adjust the environment block at the top of a script bef
 ## 1. Get the sources
 
 ```sh
-git clone --recursive https://github.com/<owner>/v2rayPLC.git
+git clone --recursive https://github.com/tyrty78/v2rayPLC.git
 cd v2rayPLC
 ```
 

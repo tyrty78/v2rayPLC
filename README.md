@@ -32,7 +32,7 @@ own `NETWORK_SUSPECT`/`TUN_LOST` signals, and it leaves the core alone when no n
 
 ## Download
 
-Release assets contain:
+Grab the files from the [latest release](https://github.com/tyrty78/v2rayPLC/releases/latest). It contains:
 
 | Asset | Purpose |
 | --- | --- |
@@ -70,7 +70,7 @@ Requirements: JDK 21, Android SDK with build-tools matching the Gradle/AGP versi
 [`V2rayNG/gradle/libs.versions.toml`](V2rayNG/gradle/libs.versions.toml), and Git.
 
 ```sh
-git clone --recursive https://github.com/<owner>/v2rayPLC.git
+git clone --recursive https://github.com/tyrty78/v2rayPLC.git
 cd v2rayPLC
 
 # libv2ray.aar must match the AndroidLibXrayLite gitlink; download it from that project's release:
