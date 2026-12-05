@@ -1,3 +1,5 @@
+![v2rayPLC](v2rayplc.png)
+
 # v2rayPLC
 
 **English** / [Русский](README_RU.md)
