@@ -65,10 +65,10 @@ fun MainScreen(
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
+    var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
-    var showUpdateSubDialog by remember { mutableStateOf(false) }
 
     var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
     val removeServer: (String, String) -> Unit = { guid, profileName ->
@@ -137,13 +137,14 @@ fun MainScreen(
     if (shareQRCodeBitmap != null) {
         QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
     }
-
-    if (showUpdateSubDialog) {
+    if (showSubscriptionUpdateDialog) {
         SubscriptionUpdateDialog(
-            subId = uiState.selectedGroupId,
             onLoadingStateChanged = { loading -> mainViewModel.setLoading(loading) },
-            onUpdated = { onAction(MainAction.RefreshGroups) },
-            onDismiss = { showUpdateSubDialog = false }
+            onUpdated = {
+                onAction(MainAction.RefreshGroups)
+                mainViewModel.refreshSelectedGuid()
+            },
+            onDismiss = { showSubscriptionUpdateDialog = false }
         )
     }
 
@@ -185,7 +186,8 @@ fun MainScreen(
                             MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
                             MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
                             MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
-                            MainMoreMenuAction.UpdateSubscriptions -> showUpdateSubDialog = true
+                            MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
+                            MainMoreMenuAction.UpdateSubscriptionsMore -> showSubscriptionUpdateDialog = true
                         }
                     }
                 )
