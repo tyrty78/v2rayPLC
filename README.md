@@ -1,5 +1,7 @@
 # v2rayPLC
 
+**English** / [Русский](README_RU.md)
+
 An Android client for V2Ray/Xray, forked from [v2rayNG](https://github.com/2dust/v2rayNG) and extended with four
 additional transports and automatic profile failover.
 
