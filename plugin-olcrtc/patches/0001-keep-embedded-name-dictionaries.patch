@@ -1,0 +1,53 @@
+diff --git a/cmd/olcrtc/main.go b/cmd/olcrtc/main.go
+index 869b049..08d31d7 100644
+--- a/cmd/olcrtc/main.go
++++ b/cmd/olcrtc/main.go
+@@ -363,6 +363,18 @@ func loadNameOverrides(dataDir string) error {
+ 	namesPath := filepath.Join(dataDir, "names")
+ 	surnamesPath := filepath.Join(dataDir, "surnames")
+ 
++	// Both files absent inside an existing data dir is the normal embedded
++	// deployment (the v2rayNG plugin stages an empty private dir): keep the
++	// dictionaries seeded by names.init(). A missing data dir or a partial
++	// override stays an operator error handled by LoadNameFiles below.
++	_, errNames := os.Stat(namesPath)
++	_, errSurnames := os.Stat(surnamesPath)
++	if os.IsNotExist(errNames) && os.IsNotExist(errSurnames) {
++		if info, errDir := os.Stat(dataDir); errDir == nil && info.IsDir() {
++			return nil
++		}
++	}
++
+ 	if err := names.LoadNameFiles(namesPath, surnamesPath); err != nil {
+ 		return fmt.Errorf("load name override from %q: %w", dataDir, err)
+ 	}
+diff --git a/cmd/olcrtc/main_test.go b/cmd/olcrtc/main_test.go
+index 732dd6d..a8f0e9a 100644
+--- a/cmd/olcrtc/main_test.go
++++ b/cmd/olcrtc/main_test.go
+@@ -327,6 +327,25 @@ func TestLoadNameOverrides(t *testing.T) {
+ 		t.Fatalf("loadNameOverrides(unset) error = %v", err)
+ 	}
+ 
++	// An empty data dir (the v2rayNG plugin case) keeps the embedded dictionaries.
++	if err := loadNameOverrides(t.TempDir()); err != nil {
++		t.Fatalf("loadNameOverrides(empty dir) error = %v", err)
++	}
++
++	// A missing data dir is still a misconfiguration, not an embedded fallback.
++	if err := loadNameOverrides(filepath.Join(t.TempDir(), "missing")); !errors.Is(err, os.ErrNotExist) {
++		t.Fatalf("loadNameOverrides(missing dir) = %v, want os.ErrNotExist", err)
++	}
++
++	// A partial override is still an operator error: both files are required.
++	partial := t.TempDir()
++	if err := os.WriteFile(filepath.Join(partial, "names"), []byte("A\n"), 0o600); err != nil {
++		t.Fatalf("WriteFile(names) error = %v", err)
++	}
++	if err := loadNameOverrides(partial); err == nil {
++		t.Fatal("loadNameOverrides(partial) expected error, got nil")
++	}
++
+ 	dir := t.TempDir()
+ 	if err := os.WriteFile(filepath.Join(dir, "names"), []byte("A\n"), 0o600); err != nil {
+ 		t.Fatalf("WriteFile(names) error = %v", err)

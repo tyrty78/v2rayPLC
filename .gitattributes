@@ -1,0 +1,3 @@
+# Patch files keep upstream context lines verbatim: whitespace checks must not flag
+# their indentation, and CRLF checkout would break `git apply` on POSIX hosts.
+*.patch -text -whitespace

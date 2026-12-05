@@ -1,0 +1,136 @@
+# Building v2rayPLC
+
+Everything below was verified on Windows with the toolchains listed. Linux/macOS work for the app itself; the two
+helper PowerShell scripts under the repository root are Windows-oriented and contain absolute paths from the
+maintainer's machine — adjust the environment block at the top of a script before using it elsewhere.
+
+## Toolchain
+
+| Tool | Version / source |
+| --- | --- |
+| JDK | 21 (Gradle and AGP requirement) |
+| Android SDK | compile/target SDK 37 (`V2rayNG/app/build.gradle.kts`) |
+| Android NDK | 30.0.16248370 — needed by `compile-hevtun.sh` and `compile-trusttunnel.ps1` |
+| Gradle | wrapper 9.9.3, AGP 9.5.2, Kotlin 2.5.0 (`V2rayNG/gradle/libs.versions.toml`) |
+| Go | for the olcrtc CLI and for rebuilding the core AAR |
+| Rust + cargo-ndk | TrustTunnel CLI, csqtt client |
+| CMake + Ninja + Conan | TrustTunnel plugin |
+
+## 1. Get the sources
+
+```sh
+git clone --recursive https://github.com/<owner>/v2rayPLC.git
+cd v2rayPLC
+```
+
+The submodules are upstream projects (`AndroidLibXrayLite`, `hev-socks5-tunnel`, `TrustTunnelClient`) and are not
+modified by this fork.
+
+## 2. Core AAR
+
+`V2rayNG/app/libs/libv2ray.aar` is a generated input and is not committed. The build needs the AAR published for the
+exact `AndroidLibXrayLite` commit recorded in the superproject:
+
+```sh
+TAG=$(git -C AndroidLibXrayLite describe --tags --abbrev=0)   # v26.12.2
+curl -L -o V2rayNG/app/libs/libv2ray.aar \
+  "https://github.com/2dust/AndroidLibXrayLite/releases/download/${TAG}/libv2ray.aar"
+```
+
+This is the same rule CI uses (`.github/workflows/build.yml`). If the gitlink is updated later, repeat the download —
+an AAR from another revision is a silent runtime mismatch, not a build error.
+
+## 3. HEV tunnel libraries
+
+`V2rayNG/app/libs/<abi>/libhev-socks5-tunnel.so` is built from the `hev-socks5-tunnel` submodule and is not
+committed:
+
+```sh
+./compile-hevtun.sh            # NDK path from ANDROID_HOME/ANDROID_NDK_HOME
+```
+
+Without these libraries the app still compiles, but the HEV transports will not work.
+
+## 4. App
+
+```sh
+cd V2rayNG
+./gradlew :app:assemblePlaystoreDebug        # Play Store flavor (ABI splits + universal)
+./gradlew :app:assembleFdroidDebug           # F-Droid flavor
+./gradlew :app:testPlaystoreDebugUnitTest
+```
+
+APK output: `V2rayNG/app/build/outputs/apk/<flavor>/debug/`. Output names come from `build.gradle.kts`:
+`v2rayPLC_<version>_<abi>.apk`.
+
+Two unit tests groups fail on Windows because the tests run `sh`: `RootProcessRunnerTest` (they need a POSIX host).
+This is expected and pre-existing; the rest of the suite passes.
+
+## 5. Plugins
+
+Each plugin is an independent Gradle project with its own `settings.gradle.kts`; it shares the version catalog of the
+app (`../V2rayNG/gradle/libs.versions.toml`). Build with the app's wrapper:
+
+```sh
+cd V2rayNG && ./gradlew -p ../plugin-csqtt assembleDebug
+```
+
+The native executable is not committed; stage it into `plugin-*/src/main/jniLibs/<abi>/` first.
+
+### CSQTT (`plugin-csqtt`)
+
+The Rust client (`csqtt-client`) comes from [amurcanov/csqtt](https://github.com/amurcanov/csqtt) `rust-client`,
+cross-compiled with `cargo-ndk` for API 26 and staged as a shared library with the executable's name:
+
+```sh
+cargo ndk -t arm64-v8a -P 26 build --release   # in csqtt/rust-client
+cp target/aarch64-linux-android/release/client \
+   v2rayPLC/plugin-csqtt/src/main/jniLibs/arm64-v8a/libcsqtt.so
+```
+
+`libcsqtt.so` is executed as a program, not loaded as a library, which is why the SagerNet contract describes it as
+an executable.
+
+### OlcRTC (`plugin-olcrtc`)
+
+The Go CLI comes from [openlibrecommunity/olcrtc](https://github.com/openlibrecommunity/olcrtc). This fork needs one
+patch on top of upstream — keep the dictionaries embedded when the plugin provides an empty data directory; apply it
+from the patch directory:
+
+```sh
+git -C ../olcrtc apply <repo>/plugin-olcrtc/patches/0001-keep-embedded-name-dictionaries.patch
+pwsh ./compile-olcrtc.ps1 -Abis arm64-v8a
+cd V2rayNG && ./gradlew -p ../plugin-olcrtc assembleDebug
+```
+
+`compile-olcrtc.ps1` honors `OLCRTC_REPO`, `OLCRTC_NDK`, `ANDROID_HOME`/`ANDROID_NDK_HOME`, and expects cgo, because
+Android 11+ SELinux blocks Go's netlink-based interface enumeration.
+
+### TrustTunnel (`plugin-trusttunnel`)
+
+The client library is built from the pristine `TrustTunnelClient` submodule plus the thin C++ entry point in
+`plugin-trusttunnel/native/tt_socks_main.cpp`, with AdGuard's Conan recipes:
+
+```powershell
+pwsh ./bootstrap-trusttunnel.ps1     # exports conan recipes (needs Conan, Python, Git-bash)
+pwsh ./compile-trusttunnel.ps1       # cmake+NDK, stages libttclient.so for 4 ABIs
+cd V2rayNG; ./gradlew -p ../plugin-trusttunnel assembleDebug
+```
+
+### NaiveProxy (`naiveproxy-plugin`)
+
+The NaiveProxy plugin is not part of this repository: it is the SagerNet-compatible plugin built from
+[klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy) `apk/` (package `io.nekohasekai.sagernet.plugin.naive`).
+The app only consumes it through the native-plugin contract described in
+[docs/naiveproxy/DESIGN.md](naiveproxy/DESIGN.md). Build it in its own checkout with its own Gradle wrapper and
+publish the resulting APK as a release asset.
+
+## Signing
+
+Release assets built here are signed with the Android debug key (`CN=Android Debug`). Two consequences:
+
+- a device that already has a copy signed with another key needs it uninstalled first;
+- every build environment has its own debug key, so artifacts from different machines are not interchangeable.
+
+For a stable public channel, create a release keystore and either sign `assembleRelease` output with it or inject
+`-Pandroid.injected.signing.*` properties the way `.github/workflows/build.yml` does.
