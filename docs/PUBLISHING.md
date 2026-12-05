@@ -59,10 +59,49 @@ git push -u origin master
 полезны только свои релизные:
 
 ```sh
-git push origin master v2.4.4    # тег появится на шаге 4
+git push origin master v2.4.4    # тег появится на шаге 5
 ```
 
-## 4. Оформить релиз с APK
+## 4. Подписать APK релизным ключом
+
+Публиковать APK, подписанные отладочным ключом (`CN=Android Debug`), нельзя: такой ключ свой на каждой машине,
+а обновление поверх установленной копии с другой подписью Android отклонит — придётся удалять приложение.
+
+Ключ лежит вне репозитория: `F:\v2rayng-keystore\v2rayPLC-release.jks`, реквизиты — `F:\v2rayng-keystore\CREDENTIALS.txt`.
+Gradle читает их из `signing.properties` в корне репозитория (файл в `.gitignore`):
+
+```properties
+storeFile=F:/v2rayng-keystore/v2rayPLC-release.jks
+storePassword=<пароль>
+keyAlias=v2rayplc
+keyPassword=<пароль>
+```
+
+Приложение и три плагина (`V2rayNG`, `plugin-csqtt`, `plugin-olcrtc`, `plugin-trusttunnel`) ищут этот файл
+уровнем выше своего проекта, поэтому подпись включается без правок сборки:
+
+```powershell
+cd D:\!\Git\v2rayng\V2rayNG
+.\gradlew.bat :app:assemblePlaystoreRelease
+.\gradlew.bat -p ..\plugin-csqtt assembleRelease
+.\gradlew.bat -p ..\plugin-olcrtc assembleRelease
+.\gradlew.bat -p ..\plugin-trusttunnel assembleRelease
+```
+
+Проверка (ожидается `Verifies` и DN `CN=v2rayPLC`):
+
+```powershell
+F:\AndroidSdk\build-tools\37.0.0\apksigner.bat verify --print-certs <файл>.apk
+```
+
+Плагин NaiveProxy собирается в отдельном репозитории (`klzgrad/naiveproxy`, каталог `apk/`) — его APK нужно
+подписать тем же ключом вручную, иначе он будет отладочным.
+
+При первом переходе с отладочной подписи на релизную приложение придётся один раз удалить (настройки и профили
+при этом пропадут — сделайте экспорт). Дальше обновления ставятся поверх. Потеря ключа или пароля означает,
+что обновить установленное приложение больше нельзя: держите резервную копию вне этого компьютера.
+
+## 5. Оформить релиз с APK
 
 Сначала создать тег на нужном коммите и запушить его:
 
@@ -79,7 +118,7 @@ git push origin v2.4.4
   - `v2rayPLC_2.4.4_arm64-v8a.apk`, `..._armeabi-v7a.apk`, `..._x86.apk`, `..._x86_64.apk`;
   - `v2rayPLC_2.4.4_universal.apk`;
   - `plugin-csqtt_1.0.0_arm64-v8a.apk`, `plugin-olcrtc_1.0.0_arm64-v8a.apk`,
-    `plugin-trusttunnel_1.3.1_arm64-v8a.apk`, `naiveproxy-plugin_154.0.8037.49-5_arm64-v8a.apk`;
+    `plugin-trusttunnel_1.3.1_universal.apk`, `naiveproxy-plugin_154.0.8037.49-5_arm64-v8a.apk`;
   - `SHA256SUMS.txt`.
 
 Перетаскивать файлы в браузере удобнее, чем через `gh release create`, но и то и другое работает:
@@ -90,13 +129,16 @@ gh release create v2.4.4 F:/v2rayng-release/v2rayPLC-2.4.4/*.apk \
   --title "v2rayPLC 2.4.4" --notes-file F:/v2rayng-release/v2rayPLC-2.4.4/RELEASE-NOTES.md
 ```
 
-## 5. Настройки репозитория
+## 6. Настройки репозитория
 
 - **Actions.** В дереве лежат рабочие процессы апстрима (`.github/workflows/build.yml`, `test.yml`,
   `fastlane.yml`). Они запускаются на push в `master` и ждут секреты апстрима (`APP_KEYSTORE_BASE64`,
   `APP_KEYSTORE_PASSWORD`, `APP_KEYSTORE_ALIAS`, `APP_KEY_PASSWORD`) и собранные нативные библиотеки. Без секретов
   сборка упадёт. Варианты: **Settings → Actions → General → Disable actions** для этого репозитория, либо удалить
-  `.github/workflows/` из своего форка, либо завести свои секреты и подправить шаги.
+  `.github/workflows/` из своего форка, либо завести свои секреты и подправить шаги. Свой ключ в base64 для
+  `APP_KEYSTORE_BASE64`:
+  `[Convert]::ToBase64String([IO.File]::ReadAllBytes('F:\v2rayng-keystore\v2rayPLC-release.jks'))`,
+  пароли и alias — из `CREDENTIALS.txt`. Секреты храните только в настройках GitHub, не в файлах репозитория.
 - **About.** Description + topics из шага 1; при желании — ссылка на страницу релизов вместо Website.
 - **License.** GitHub сам определит GPL-3.0 по `LICENSE`. Лицензия апстрима обязательна к сохранению: это
   производная работа (GPL-3.0), плюс в `README.md` перечислены лицензии всех вложенных проектов. Важно:
@@ -105,7 +147,7 @@ gh release create v2.4.4 F:/v2rayng-release/v2rayPLC-2.4.4/*.apk \
 - **Submodules.** `AndroidLibXrayLite`, `hev-socks5-tunnel`, `TrustTunnelClient` остаются ссылками на
   вышестоящие проекты; клонировать с `--recursive`. Менять URL в `.gitmodules` не нужно.
 
-## 6. Дальнейшая синхронизация с апстримом
+## 7. Дальнейшая синхронизация с апстримом
 
 `upstream` остаётся источником обновлений:
 

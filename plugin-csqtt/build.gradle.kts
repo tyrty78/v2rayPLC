@@ -1,5 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+// Release signing key shared with the app: the untracked repo-root ../signing.properties keeps the
+// keystore path and its passwords out of the repository. Without it the release variant is unsigned
+// and CI injects -Pandroid.injected.signing.* instead.
+val releaseSigning = Properties().apply {
+    val file = rootProject.file("../signing.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
 }
 
 android {
@@ -15,8 +25,20 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        if (!releaseSigning.getProperty("storeFile").isNullOrBlank()) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
         }
     }

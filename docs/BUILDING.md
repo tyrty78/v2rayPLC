@@ -127,10 +127,40 @@ publish the resulting APK as a release asset.
 
 ## Signing
 
-Release assets built here are signed with the Android debug key (`CN=Android Debug`). Two consequences:
+The app reads an untracked `V2rayNG/signing.properties` and uses it for the `release` build type; without the
+file the release variant stays unsigned and every APK you produce is signed with the Android debug key
+(`CN=Android Debug`). Debug signing ties each APK to one machine and forces an uninstall before the first
+release-signed build, so a public channel needs the release key below.
 
-- a device that already has a copy signed with another key needs it uninstalled first;
-- every build environment has its own debug key, so artifacts from different machines are not interchangeable.
+```properties
+storeFile=F:/v2rayng-keystore/v2rayPLC-release.jks
+storePassword=<password>
+keyAlias=v2rayplc
+keyPassword=<password>
+```
 
-For a stable public channel, create a release keystore and either sign `assembleRelease` output with it or inject
-`-Pandroid.injected.signing.*` properties the way `.github/workflows/build.yml` does.
+Create the key once, and keep it with its password off the repository and off the build machine:
+
+```powershell
+keytool -genkeypair -keystore F:\v2rayng-keystore\v2rayPLC-release.jks -alias v2rayplc `
+  -keyalg RSA -keysize 4096 -validity 10000 -storetype PKCS12 `
+  -dname "CN=v2rayPLC, OU=Release, O=v2rayPLC, L=Yekaterinburg, ST=Sverdlovsk Oblast, C=RU"
+```
+
+In a PKCS12 store the key password must equal the store password, so set both to the same value. Then
+`assembleRelease` produces signed APKs and `assemblePlaystoreDebug` is unaffected. CI keeps the upstream
+contract: `assembleRelease` with `-Pandroid.injected.signing.*`, which fills the same fields when no release
+signing config is defined. Verify an artifact and read its certificate without installing it:
+
+```powershell
+F:\AndroidSdk\build-tools\37.0.0\apksigner.bat verify --print-certs `
+  V2rayNG\app\build\outputs\apk\playstore\release\app-playstore-arm64-v8a-release.apk
+```
+
+Losing the keystore or its password means an installed copy can never be updated again — the device rejects
+an APK signed with a different key and the user has to uninstall and reconfigure. Back it up off-machine.
+
+The three plugin projects (`plugin-csqtt`, `plugin-olcrtc`, `plugin-trusttunnel`) read the same
+`../signing.properties` file, so `assembleRelease` signs them with the same key; build them with the app
+wrapper, `gradlew.bat -p ..\plugin-csqtt assembleRelease`. The NaiveProxy plugin is built from its own
+repository and must be signed by hand.

@@ -1,9 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.jaredsburrows.license")
 }
+
+// Release signing. The untracked repo-root ../signing.properties keeps the keystore path and its
+// passwords out of the repository, so a clone without it still builds and tests. CI keeps using the
+// upstream contract: assembleRelease with -Pandroid.injected.signing.* properties, which fill in the
+// same fields when no release signing config exists.
+val releaseSigning = Properties().apply {
+    val file = rootProject.file("../signing.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+val hasReleaseSigning = !releaseSigning.getProperty("storeFile").isNullOrBlank()
 
 android {
     namespace = "com.v2ray.ang"
@@ -42,8 +54,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

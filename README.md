@@ -42,13 +42,15 @@ Release assets contain:
 | `v2rayPLC_<version>_universal.apk` | all ABIs in one file |
 | `plugin-csqtt_<version>_<abi>.apk` | CSQTT transport |
 | `plugin-olcrtc_<version>_<abi>.apk` | OlcRTC transport |
-| `plugin-trusttunnel_<version>_<abi>.apk` | TrustTunnel transport |
+| `plugin-trusttunnel_<version>_universal.apk` | TrustTunnel transport |
 | `naiveproxy-plugin_<version>_<abi>.apk` | NaiveProxy transport |
 | `SHA256SUMS.txt` | checksums of every asset |
 
 > [!IMPORTANT]
-> The published builds are signed with the Android **debug** key. Install them only after removing any other copy
-> signed with a different key (including other debug keys), otherwise Android rejects the update.
+> Published builds are signed with this project's release key (`CN=v2rayPLC`), not with the upstream v2rayNG key.
+> If a copy of another signature is installed (`CN=Android Debug` from an earlier build, or upstream v2rayNG),
+> Android rejects the update: uninstall it first. Later releases update in place. See
+> [docs/PUBLISHING.md](docs/PUBLISHING.md) for the key and how it is applied.
 
 Verify a download before installing:
 
