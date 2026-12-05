@@ -84,15 +84,25 @@ $env:ANDROID_HOME = 'F:\AndroidSdk'    # the same SDK path as V2rayNG/local.prop
 
 The native executable is not committed; stage it into `plugin-*/src/main/jniLibs/<abi>/` first.
 
+Each plugin packages an ABI split set identical to the app's (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86` plus a
+universal APK), and an ABI split only carries the executable staged for that ABI — a plugin built with one ABI present
+produces an APK for that ABI only. Output files are named `plugin-<name>_<version>_<abi>.apk` after the release assets
+(the Gradle default is `<project>-<abi>-<variant>.apk`).
+
 ### CSQTT (`plugin-csqtt`)
 
 The Rust client (`csqtt-client`) comes from [amurcanov/csqtt](https://github.com/amurcanov/csqtt) `rust-client`,
-cross-compiled with `cargo-ndk` for API 26 and staged as a shared library with the executable's name:
+cross-compiled with `cargo-ndk` for API 26 and staged as a shared library with the executable's name. The manifest
+pins `rust-version` above the toolchain the plugin is built with, so pass `--ignore-rust-version`; the Android targets
+must be installed for the active toolchain:
 
 ```sh
-cargo ndk -t arm64-v8a -P 26 build --release   # in csqtt/rust-client
-cp target/aarch64-linux-android/release/client \
-   v2rayPLC/plugin-csqtt/src/main/jniLibs/arm64-v8a/libcsqtt.so
+cd csqtt/rust-client
+cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 -P 26 build --release --ignore-rust-version
+cp target/aarch64-linux-android/release/client   v2rayPLC/plugin-csqtt/src/main/jniLibs/arm64-v8a/libcsqtt.so
+cp target/armv7-linux-androideabi/release/client v2rayPLC/plugin-csqtt/src/main/jniLibs/armeabi-v7a/libcsqtt.so
+cp target/x86_64-linux-android/release/client    v2rayPLC/plugin-csqtt/src/main/jniLibs/x86_64/libcsqtt.so
+cp target/i686-linux-android/release/client      v2rayPLC/plugin-csqtt/src/main/jniLibs/x86/libcsqtt.so
 ```
 
 `libcsqtt.so` is executed as a program, not loaded as a library, which is why the SagerNet contract describes it as
@@ -106,12 +116,13 @@ from the patch directory:
 
 ```sh
 git -C ../olcrtc apply <repo>/plugin-olcrtc/patches/0001-keep-embedded-name-dictionaries.patch
-pwsh ./compile-olcrtc.ps1 -Abis arm64-v8a
-cd V2rayNG && ./gradlew -p ../plugin-olcrtc assembleDebug
+pwsh ./compile-olcrtc.ps1 -Abis arm64-v8a,armeabi-v7a,x86_64,x86
+cd V2rayNG && ./gradlew -p ../plugin-olcrtc assembleRelease
 ```
 
 `compile-olcrtc.ps1` honors `OLCRTC_REPO`, `OLCRTC_NDK`, `ANDROID_HOME`/`ANDROID_NDK_HOME`, and expects cgo, because
-Android 11+ SELinux blocks Go's netlink-based interface enumeration.
+Android 11+ SELinux blocks Go's netlink-based interface enumeration. The plugin keeps its own `gradle.properties`
+because the universal APK (about 130 MB of `.so`) exceeds the default 512 MB Gradle heap during packaging.
 
 ### TrustTunnel (`plugin-trusttunnel`)
 
@@ -121,16 +132,16 @@ The client library is built from the pristine `TrustTunnelClient` submodule plus
 ```powershell
 pwsh ./bootstrap-trusttunnel.ps1     # exports conan recipes (needs Conan, Python, Git-bash)
 pwsh ./compile-trusttunnel.ps1       # cmake+NDK, stages libttclient.so for 4 ABIs
-cd V2rayNG; ./gradlew -p ../plugin-trusttunnel assembleDebug
+cd V2rayNG; ./gradlew -p ../plugin-trusttunnel assembleRelease
 ```
 
 ### NaiveProxy (`naiveproxy-plugin`)
 
-The NaiveProxy plugin is not part of this repository: it is the SagerNet-compatible plugin built from
-[klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy) `apk/` (package `io.nekohasekai.sagernet.plugin.naive`).
-The app only consumes it through the native-plugin contract described in
-[docs/naiveproxy/DESIGN.md](naiveproxy/DESIGN.md). Build it in its own checkout with its own Gradle wrapper and
-publish the resulting APK as a release asset.
+The NaiveProxy plugin is not built or published by this repository: it is the SagerNet-compatible plugin built and
+released by [klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy/releases) (`apk/`, package
+`io.nekohasekai.sagernet.plugin.naive`). The app only consumes it through the native-plugin contract described in
+[docs/naiveproxy/DESIGN.md](naiveproxy/DESIGN.md); take the APK from that project's releases, signed with its
+author's key.
 
 ## Signing
 
@@ -169,5 +180,5 @@ an APK signed with a different key and the user has to uninstall and reconfigure
 
 The three plugin projects (`plugin-csqtt`, `plugin-olcrtc`, `plugin-trusttunnel`) read the same
 `../signing.properties` file, so `assembleRelease` signs them with the same key; build them with the app
-wrapper, `gradlew.bat -p ..\plugin-csqtt assembleRelease`. The NaiveProxy plugin is built from its own
-repository and must be signed by hand.
+wrapper, `gradlew.bat -p ..\plugin-csqtt assembleRelease`. The NaiveProxy plugin is released by
+[klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy/releases) under its author's key and is not built here.

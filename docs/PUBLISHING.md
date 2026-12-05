@@ -17,9 +17,10 @@
 - `docs/` — дизайн и инструкции;
 - APK — не в git, а вложениями к релизу (см. шаг 4): `*.apk`, `*.aar`, `*.so` в `.gitignore` намеренно.
 
-Плагин NaiveProxy (пакет `io.nekohasekai.sagernet.plugin.naive`) собирается не здесь, а из
-[klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy) (`apk/`), поэтому его APK тоже кладут вложениями в
-релиз этого репозитория, но исходники в него не входят — об этом сказано в `README.md` и `docs/BUILDING.md`.
+Плагин NaiveProxy (пакет `io.nekohasekai.sagernet.plugin.naive`) собирается не здесь, а в
+[klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy): его APK **не** выкладывается в релизы этого репозитория,
+в описании релиза даётся ссылка на [их страницу релизов](https://github.com/klzgrad/naiveproxy/releases). Исходники
+этого плагина в дерево тоже не входят — об этом сказано в `README.md` и `docs/BUILDING.md`.
 
 ## 1. Создать пустой репозиторий
 
@@ -99,8 +100,8 @@ cd D:\!\Git\v2rayng\V2rayNG
 F:\AndroidSdk\build-tools\37.0.0\apksigner.bat verify --print-certs <файл>.apk
 ```
 
-Плагин NaiveProxy собирается в отдельном репозитории (`klzgrad/naiveproxy`, каталог `apk/`) — его APK нужно
-подписать тем же ключом вручную, иначе он будет отладочным.
+Плагин NaiveProxy собирается в отдельном репозитории ([klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy)) и
+подписан ключом его автора — в этот релиз он не входит, в описании релиза стоит ссылка на их релизы.
 
 При первом переходе с отладочной подписи на релизную приложение придётся один раз удалить (настройки и профили
 при этом пропадут — сделайте экспорт). Дальше обновления ставятся поверх. Потеря ключа или пароля означает,
@@ -122,9 +123,14 @@ git push origin v2.4.4
 - Вложения, все файлы из каталога `F:\v2rayng-release\v2rayPLC-2.4.4\`:
   - `v2rayPLC_2.4.4_arm64-v8a.apk`, `..._armeabi-v7a.apk`, `..._x86.apk`, `..._x86_64.apk`;
   - `v2rayPLC_2.4.4_universal.apk`;
-  - `plugin-csqtt_1.0.0_arm64-v8a.apk`, `plugin-olcrtc_1.0.0_arm64-v8a.apk`,
-    `plugin-trusttunnel_1.3.1_universal.apk`, `naiveproxy-plugin_154.0.8037.49-5_arm64-v8a.apk`;
+  - плагины — по одному APK на ABI плюс универсальный: `plugin-csqtt_1.0.0_<abi>.apk`,
+    `plugin-olcrtc_1.0.0_<abi>.apk`, `plugin-trusttunnel_1.3.1_<abi>.apk` и их `_universal.apk`
+    (`<abi>` — `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`);
   - `SHA256SUMS.txt`.
+
+APK плагинов получаются из `plugin-*/build/outputs/apk/release/` (`<project>-<abi>-release.apk`) и переименовываются
+в `plugin-<name>_<version>_<abi>.apk`; ABI-сплиты настроены в `defaultConfig` каждого плагина, поэтому одного
+`assembleRelease` достаточно для всех ABI.
 
 Перетаскивать файлы в браузере удобнее, чем через `gh release create`, но и то и другое работает:
 

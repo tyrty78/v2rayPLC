@@ -46,9 +46,14 @@ Grab the files from the [latest release](https://github.com/tyrty78/v2rayPLC/rel
 | `v2rayPLC_<version>_universal.apk` | all ABIs in one file |
 | `plugin-csqtt_<version>_<abi>.apk` | CSQTT transport |
 | `plugin-olcrtc_<version>_<abi>.apk` | OlcRTC transport |
-| `plugin-trusttunnel_<version>_universal.apk` | TrustTunnel transport |
-| `naiveproxy-plugin_<version>_<abi>.apk` | NaiveProxy transport |
+| `plugin-trusttunnel_<version>_<abi>.apk` | TrustTunnel transport |
+| `plugin-*_<version>_universal.apk` | any of the three transports, all ABIs in one file |
 | `SHA256SUMS.txt` | checksums of every asset |
+
+Every asset is built for all four ABIs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) plus a universal APK, so a
+non-ARM64 device is not limited to the app. The NaiveProxy plugin is not built or published here: install it from the
+[klzgrad/naiveproxy releases](https://github.com/klzgrad/naiveproxy/releases) (package
+`io.nekohasekai.sagernet.plugin.naive`, keeps its author's signature).
 
 > [!IMPORTANT]
 > Published builds are signed with this project's release key (`CN=v2rayPLC`), not with the upstream v2rayNG key.

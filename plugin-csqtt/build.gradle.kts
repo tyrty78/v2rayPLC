@@ -23,6 +23,22 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+
+        // One APK per ABI plus a universal fallback, the same split set the app publishes: the
+        // plugin ships a native executable, so a device can only use the ELF built for its own ABI.
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include(
+                    "arm64-v8a",
+                    "armeabi-v7a",
+                    "x86_64",
+                    "x86"
+                )
+                isUniversalApk = true
+            }
+        }
     }
 
     signingConfigs {

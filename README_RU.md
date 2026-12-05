@@ -46,9 +46,14 @@ Android-клиент для V2Ray/Xray, форк [v2rayNG](https://github.com/2d
 | `v2rayPLC_<version>_universal.apk` | все ABI в одном файле |
 | `plugin-csqtt_<version>_<abi>.apk` | транспорт CSQTT |
 | `plugin-olcrtc_<version>_<abi>.apk` | транспорт OlcRTC |
-| `plugin-trusttunnel_<version>_universal.apk` | транспорт TrustTunnel |
-| `naiveproxy-plugin_<version>_<abi>.apk` | транспорт NaiveProxy |
+| `plugin-trusttunnel_<version>_<abi>.apk` | транспорт TrustTunnel |
+| `plugin-*_<version>_universal.apk` | любой из трёх транспортов, все ABI в одном файле |
 | `SHA256SUMS.txt` | контрольные суммы всех файлов |
+
+Каждый файл собран для всех четырёх ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) плюс универсальный APK,
+поэтому устройства не на ARM64 больше не ограничены приложением. Плагин NaiveProxy здесь не собирается и не
+публикуется: ставьте его из [релизов klzgrad/naiveproxy](https://github.com/klzgrad/naiveproxy/releases) (пакет
+`io.nekohasekai.sagernet.plugin.naive`, сохраняет подпись автора).
 
 > [!IMPORTANT]
 > Опубликованные сборки подписаны ключом этого проекта (`CN=v2rayPLC`), а не ключом оригинального v2rayNG.
