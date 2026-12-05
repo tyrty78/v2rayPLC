@@ -2,7 +2,7 @@
 
 [English](README.md) / **Русский**
 
-Android-клиент для V2Ray/Xray, ответвление от [v2rayNG](https://github.com/2dust/v2rayNG), дополненное четырьмя
+Android-клиент для V2Ray/Xray, форк [v2rayNG](https://github.com/2dust/v2rayNG), дополненное четырьмя
 транспортами и автоматическим переключением профилей (failover).
 
 - Идентификатор приложения: `com.v2ray.ang.plc` (устанавливается рядом с оригинальным v2rayNG)
