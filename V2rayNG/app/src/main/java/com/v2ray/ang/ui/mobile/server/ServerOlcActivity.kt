@@ -12,10 +12,11 @@ import com.v2ray.ang.ui.mobile.compose.FormTextField
 
 /**
  * Editor for an olcrtc profile. The endpoint is a WebRTC conference room on a carrier
- * (jitsi/telemost/wbstream), not an address:port — the basic address/port fields are
- * display-only (room URL host). Dedicated olc* ProfileItem fields carry the room, the
- * 64-hex key and the transport tuning (see docs/olcrtc/DESIGN.md). olcrtc tunnels TCP
- * only, so the naive-style UDP workaround is applied by the core config builder.
+ * (jitsi/telemost/wbstream), not an address:port, so the basic address/port fields are
+ * hidden here: server/serverPort keep the room URL host (or the raw room id) as display
+ * identity only, while the dedicated olc* ProfileItem fields carry the room, the 64-hex key
+ * and the transport tuning (see docs/olcrtc/DESIGN.md). olcrtc tunnels TCP only, so the
+ * naive-style UDP workaround is applied by the core config builder.
  */
 class ServerOlcActivity : BaseServerActivity() {
 
@@ -35,7 +36,7 @@ class ServerOlcActivity : BaseServerActivity() {
             title = serverConfigType.toString(),
             onSaveClick = { saveServer(uiState) }
         ) {
-            CommonBasicFields(uiState)
+            CommonBasicFields(uiState, showEndpointFields = false)
             OlcFields(uiState)
         }
     }

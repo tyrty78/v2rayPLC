@@ -27,8 +27,13 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
 
     fun validateBasicConfig(state: ServerUiState): Boolean {
         val remarksErr = state.remarks.isBlank()
-        val addressErr = state.address.isBlank()
-        val portErr = state.configType != EConfigType.HYSTERIA2 && (state.port.toIntOrNull() ?: 0) <= 0
+        // olcrtc-proxy seam: OLCRTC reaches a carrier room, so it has no host:port endpoint to
+        // validate; its address/port are display-only and the editor hides them.
+        val endpointFieldsRequired = state.configType != EConfigType.OLCRTC
+        val addressErr = endpointFieldsRequired && state.address.isBlank()
+        val portErr = endpointFieldsRequired &&
+                state.configType != EConfigType.HYSTERIA2 &&
+                (state.port.toIntOrNull() ?: 0) <= 0
 
         state.isRemarksError = remarksErr
         state.isAddressError = addressErr

@@ -105,9 +105,15 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         val browserDialerOptions: List<String>
     )
 
+    /**
+     * Remarks plus the endpoint inputs. [showEndpointFields] is false for a profile whose
+     * endpoint is not an address:port (OLCRTC), where server/serverPort only carry the
+     * display identity and are neither edited nor required.
+     */
     @Composable
     protected fun CommonBasicFields(
-        state: ServerUiState
+        state: ServerUiState,
+        showEndpointFields: Boolean = true
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FormTextField(
@@ -116,19 +122,21 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 onValueChange = { state.remarks = it },
                 isError = state.isRemarksError
             )
-            FormTextField(
-                label = stringResource(R.string.server_lab_address),
-                value = state.address,
-                onValueChange = { state.address = it },
-                isError = state.isAddressError
-            )
-            FormTextField(
-                label = stringResource(R.string.server_lab_port),
-                value = state.port,
-                onValueChange = { state.port = it },
-                keyboardType = KeyboardType.Number,
-                isError = state.isPortError
-            )
+            if (showEndpointFields) {
+                FormTextField(
+                    label = stringResource(R.string.server_lab_address),
+                    value = state.address,
+                    onValueChange = { state.address = it },
+                    isError = state.isAddressError
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_port),
+                    value = state.port,
+                    onValueChange = { state.port = it },
+                    keyboardType = KeyboardType.Number,
+                    isError = state.isPortError
+                )
+            }
         }
     }
 
