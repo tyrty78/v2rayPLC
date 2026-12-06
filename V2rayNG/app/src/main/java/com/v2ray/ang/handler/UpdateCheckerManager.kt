@@ -113,19 +113,40 @@ object UpdateCheckerManager {
     }
 
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
-        val fDroid = "fdroid"
-
-        val assetsByAbi = release.assets.filter {
-            (it.name.contains(abi, true))
-        }
-
-        val asset = if (BuildConfig.APPLICATION_ID.contains(fDroid, ignoreCase = true)) {
-            assetsByAbi.firstOrNull { it.name.contains(fDroid) }
-        } else {
-            assetsByAbi.firstOrNull { !it.name.contains(fDroid) }
-        }
-
-        return asset?.browserDownloadUrl
+        val isFdroid = BuildConfig.APPLICATION_ID.contains(FDROID_MARKER, ignoreCase = true)
+        return selectAsset(release.assets, abi, isFdroid)?.browserDownloadUrl
             ?: throw IllegalStateException("No compatible APK found")
     }
+
+    /**
+     * Selects the application APK for [abi] from the assets of a release.
+     *
+     * A fork release also publishes the optional plugin APKs (`plugin-csqtt_1.0.0_arm64-v8a.apk`),
+     * which name the same ABI and sort before the app APKs, so they must be excluded: they belong to
+     * another package and installing one is not an update. Every release names its APKs
+     * `<app>_<abi>.apk` (`v2rayPLC_2.4.5-1_arm64-v8a.apk`, `v2rayPLC_2.4.5-1-fdroid_arm64-v8a.apk`),
+     * so the ABI is matched as that exact suffix; a plain substring match would accept
+     * `..._x86_64.apk` as an `x86` build, and splitting the name on `_` would lose the `x86_64` ABI.
+     */
+    internal fun selectAsset(
+        assets: List<GitHubRelease.Asset>,
+        abi: String,
+        isFdroid: Boolean
+    ): GitHubRelease.Asset? {
+        val abiSuffix = "_$abi$APK_SUFFIX"
+        val assetsByAbi = assets.filter { asset ->
+            asset.name.endsWith(abiSuffix, ignoreCase = true) &&
+                    !asset.name.startsWith(PLUGIN_ASSET_PREFIX, ignoreCase = true)
+        }
+
+        return if (isFdroid) {
+            assetsByAbi.firstOrNull { it.name.contains(FDROID_MARKER, ignoreCase = true) }
+        } else {
+            assetsByAbi.firstOrNull { !it.name.contains(FDROID_MARKER, ignoreCase = true) }
+        }
+    }
+
+    private const val APK_SUFFIX = ".apk"
+    private const val FDROID_MARKER = "fdroid"
+    private const val PLUGIN_ASSET_PREFIX = "plugin"
 }
