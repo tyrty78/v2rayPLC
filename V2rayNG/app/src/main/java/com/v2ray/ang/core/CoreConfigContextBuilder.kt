@@ -171,12 +171,30 @@ object CoreConfigContextBuilder {
                 }
                 .filter { it.profile.server.isNotNullEmpty() }
                 .filter { Utils.isPureIpAddress(it.profile.server!!) || Utils.isValidUrl(it.profile.server!!) }
-                .filter { !it.profile.configType.isComplexType() }
+                .filter { !it.profile.configType.isComplexType() && admitsAsOutboundMember(it) }
                 .toList()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to resolve policy group profiles for '${entry.profile.remarks}'", e)
             return listOf(entry)
         }
+    }
+
+    /**
+     * True when the profile can be reached through an Xray outbound inside a group or chain.
+     *
+     * A CSQTT profile owns the VPN TUN itself and Xray runs only as a lifecycle anchor for it,
+     * so it has no outbound a group member or chain hop could route through: admitting it would
+     * send that traffic direct instead of through a tunnel (see [CoreOutboundBuilder], which
+     * refuses the same profile on the build side).
+     */
+    private fun admitsAsOutboundMember(entry: ProfileEntry): Boolean {
+        if (entry.profile.configType != EConfigType.CSQTT) return true
+        LogUtil.w(
+            AppConfig.TAG,
+            "CSQTT profile '${entry.profile.remarks}' owns the VPN TUN and cannot join a group or " +
+                "chain as an outbound, skipping"
+        )
+        return false
     }
 
     private fun resolveProxyChainEntries(entry: ProfileEntry): List<ProfileEntry> {
@@ -191,7 +209,7 @@ object CoreConfigContextBuilder {
                 .mapNotNull { remark -> SettingsManager.getProfileEntryViaRemarks(remark) }
                 .filter { it.profile.server.isNotNullEmpty() }
                 .filter { Utils.isPureIpAddress(it.profile.server!!) || Utils.isValidUrl(it.profile.server!!) }
-                .filter { !it.profile.configType.isComplexType() }
+                .filter { !it.profile.configType.isComplexType() && admitsAsOutboundMember(it) }
                 .toList()
                 .reversed()
         } catch (e: Exception) {

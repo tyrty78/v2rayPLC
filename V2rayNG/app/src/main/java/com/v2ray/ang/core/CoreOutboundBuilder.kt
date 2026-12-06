@@ -42,9 +42,18 @@ object CoreOutboundBuilder {
             EConfigType.TRUSTTUNNEL -> TtOutbound.build(profileItem)
             // olcrtc-proxy seam: local SOCKS hop to the olcrtc client process.
             EConfigType.OLCRTC -> OlcOutbound.build(profileItem)
-            // csqtt-proxy seam: csqtt owns the TUN; Xray runs only as a lifecycle anchor,
-            // so the outbound is a harmless freedom (no user traffic flows through Xray).
-            EConfigType.CSQTT -> OutboundBean(protocol = "freedom", settings = OutboundBean.OutSettingsBean())
+            // csqtt-proxy seam: csqtt owns the VPN TUN and is not a SOCKS hop, so Xray runs
+            // only as a lifecycle anchor for this profile. It has no outbound that a group
+            // member or chain hop could route through, and a bare freedom here would send
+            // their traffic direct, so the entry is refused instead.
+            EConfigType.CSQTT -> {
+                LogUtil.e(
+                    AppConfig.TAG,
+                    "CSQTT profile '${profileItem.remarks}' owns the VPN TUN and cannot be an Xray outbound; " +
+                        "refusing it instead of routing direct"
+                )
+                null
+            }
             else -> null
         }
 
