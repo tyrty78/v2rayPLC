@@ -217,8 +217,10 @@ object CoreServiceManager {
         NaiveProxy.startCompanion(service)
         // trusttunnel-proxy seam: bring up the TrustTunnel client(s) before the core connects.
         TtProcess.start(service)
-        // olcrtc-proxy seam: bring up the olcrtc client(s) before the core connects.
-        OlcProcess.start(service)
+        // olcrtc-proxy seam: bring up the olcrtc client(s) before the core connects. The client
+        // joins a WebRTC conference (tens of seconds), so its readiness is reported from its own
+        // thread instead of blocking this start path on the main thread.
+        OlcProcess.start(service) { e -> reportOlcNotReady(service, guid, e) }
         coreController.startLoop(result.content, tunFd)
 
         if (!isRunning()) {
@@ -282,6 +284,28 @@ object CoreServiceManager {
         NotificationManager.startSpeedNotification()
         startCsqttConnectWatch(service)
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: CSQTT core started successfully")
+    }
+
+    /**
+     * olcrtc-proxy seam: failure path for an olcrtc client whose local SOCKS listener never came up.
+     *
+     * The client joins a WebRTC conference, which takes tens of seconds, so [launchCore] does not
+     * wait for the listener. When it never appears, Xray keeps running on an outbound that fails
+     * every connection: the session is announced as a failed start and stopped through the regular
+     * service command, so the UI leaves "connected" instead of showing a tunnel that passes no
+     * traffic. A profile switch or stop that happened meanwhile already owns the lifecycle, so the
+     * report is dropped unless this profile is still the running one.
+     */
+    private fun reportOlcNotReady(service: Service, guid: String, error: Exception) {
+        if (!isRunning() || MmkvManager.getSelectServer() != guid) return
+        LogUtil.e(
+            AppConfig.TAG,
+            "StartCore-Manager: olcrtc client not ready (${service.javaClass.simpleName}, " +
+                "start, olcrtc listener, profile=$guid): ${error.message}",
+            error
+        )
+        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, error.message.orEmpty())
+        MessageHelper.sendMsg2Service(service, AppConfig.MSG_STATE_STOP, "")
     }
 
     /**
@@ -495,7 +519,9 @@ object CoreServiceManager {
      * Only [CoreVpnService] starts the monitor; proxy-only and root modes keep their behavior.
      * CSQTT profiles take their traffic counters and their probe from the csqtt client, because
      * the Xray anchor carries no user traffic and the daemon's own sockets cannot enter the
-     * csqtt tunnel (see [probeCsqttTunnelHealth]).
+     * csqtt tunnel (see [probeCsqttTunnelHealth]). An olcrtc client that is still joining its
+     * conference suspends the monitor: its listener comes up tens of seconds after the core, and
+     * judging that window would rotate away from a profile that is about to pass traffic.
      */
     private fun startFailoverMonitor(service: Service) {
         if (service !is CoreVpnService) return
@@ -509,7 +535,7 @@ object CoreServiceManager {
             while (isActive) {
                 delay(FAILOVER_SAMPLE_INTERVAL_MS)
                 if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_PROFILE) ||
-                    !isRunning() || isReloading || !upstreamAvailable
+                    !isRunning() || isReloading || !upstreamAvailable || !OlcProcess.isReady()
                 ) {
                     failoverPolicy.reset()
                     failoverDownlinkBytes.set(0L)
