@@ -41,6 +41,7 @@ class UrlSchemeViewModel(application: Application) : BaseViewModel(application) 
                         return@launch
                     }
                 }
+
                 else -> null
             }
             if (text.isNullOrEmpty()) {
