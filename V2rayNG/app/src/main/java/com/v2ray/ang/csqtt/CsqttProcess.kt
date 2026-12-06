@@ -72,6 +72,17 @@ class CsqttCompanion private constructor(private val running: Running) {
         @Volatile
         var startedAt: Long = 0
 
+        /** A TURN worker connected at least once since the current client process started. */
+        @Volatile
+        var everConnected = false
+
+        /**
+         * Reason the supervisor stopped relaunching the client, null while it still would. Once
+         * set, nothing inside the client brings the tunnel back: the session is over.
+         */
+        @Volatile
+        var terminalFailure: String? = null
+
         /**
          * The client reported a transport-timeout burst (NETWORK_SUSPECT) or lost its TUN and
          * has not connected a worker since (READY clears it). Sticky on purpose: a single
@@ -105,6 +116,8 @@ class CsqttCompanion private constructor(private val running: Running) {
             latestBytesDown = 0
             latestActive = 0
             degraded = false
+            everConnected = false
+            terminalFailure = null
             val p = builder.start()
             drain(p)
             sendTunFd(p)
@@ -126,6 +139,7 @@ class CsqttCompanion private constructor(private val running: Running) {
                 if (System.currentTimeMillis() - startedAt > STABLE_UPTIME_MS) restarts = 0
                 if (restarts >= MAX_RESTARTS) {
                     LogUtil.e(AppConfig.TAG, "CSQTT: restart budget exhausted")
+                    terminalFailure = "client exited code=$code and the restart budget is spent"
                     return
                 }
                 restarts++
@@ -140,6 +154,7 @@ class CsqttCompanion private constructor(private val running: Running) {
                     LogUtil.w(AppConfig.TAG, "CSQTT: restarted attempt=$restarts")
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "CSQTT: failed to restart", e)
+                    terminalFailure = "client relaunch failed: ${e.message ?: e.javaClass.simpleName}"
                     return
                 }
             }
@@ -279,6 +294,7 @@ class CsqttCompanion private constructor(private val running: Running) {
             when (type) {
                 "STATS" -> {
                     latestActive = jsonInt(payload, "active")
+                    if (latestActive > 0) everConnected = true
                     latestBytesUp = jsonLong(payload, "bytes_up")
                     latestBytesDown = jsonLong(payload, "bytes_down")
                     latestStatsAt = SystemClock.elapsedRealtime()
@@ -302,6 +318,7 @@ class CsqttCompanion private constructor(private val running: Running) {
                 }
                 "READY" -> {
                     degraded = false
+                    everConnected = true
                     LogUtil.w(AppConfig.TAG, "CSQTT: event $type $payload")
                 }
                 "ERROR" -> LogUtil.e(AppConfig.TAG, "CSQTT: event ERROR $payload")
@@ -326,6 +343,8 @@ class CsqttCompanion private constructor(private val running: Running) {
                 degraded = degraded,
                 bytesUp = latestBytesUp,
                 bytesDown = latestBytesDown,
+                everConnected = everConnected,
+                terminalFailure = terminalFailure != null,
             )
         }
 
@@ -449,6 +468,9 @@ object CsqttProcess {
  * CSQTT tunnel with its own sockets — the app is excluded from the VPN, so a daemon socket
  * bypasses the tunnel and netd refuses to bind it to the VPN network with EPERM — so the
  * client's own event stream is the probe. See [com.v2ray.ang.core.ProfileFailoverPolicy.csqttTunnelProbe].
+ *
+ * [everConnected] and [terminalFailure] answer a different question than the probe: whether
+ * the session can still come up at all; the connect watchdog reports a session that cannot.
  */
 data class CsqttTunnelSample(
     val clientAlive: Boolean,
@@ -458,4 +480,6 @@ data class CsqttTunnelSample(
     val degraded: Boolean,
     val bytesUp: Long,
     val bytesDown: Long,
+    val everConnected: Boolean = false,
+    val terminalFailure: Boolean = false,
 )

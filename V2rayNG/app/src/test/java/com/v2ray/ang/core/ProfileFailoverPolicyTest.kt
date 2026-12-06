@@ -303,4 +303,55 @@ class ProfileFailoverPolicyTest {
     }
 
     //endregion
+
+    //region csqtt session abandonment (connect watchdog)
+
+    private fun csqttAbandoned(
+        terminalFailure: Boolean = false,
+        everConnected: Boolean = false,
+        workers: Int = 0,
+        degraded: Boolean = false,
+        uptimeMs: Long = 10_000L,
+    ): Boolean = ProfileFailoverPolicy.csqttSessionAbandoned(
+        terminalFailure = terminalFailure,
+        everConnected = everConnected,
+        workers = workers,
+        degraded = degraded,
+        uptimeMs = uptimeMs,
+    )
+
+    @Test
+    fun clientThatWillNotBeRelaunchedAbandonsTheSessionAtOnce() {
+        // A client that connected and then died for good leaves no tunnel and no retry.
+        assertTrue(csqttAbandoned(terminalFailure = true))
+        assertTrue(csqttAbandoned(terminalFailure = true, everConnected = true, workers = 8))
+    }
+
+    @Test
+    fun clientStillConnectingIsNotAbandonedBeforeTheDeadline() {
+        assertFalse(csqttAbandoned(uptimeMs = 10_000L))
+        assertFalse(csqttAbandoned(uptimeMs = ProfileFailoverPolicy.CSQTT_CONNECT_DEADLINE_MS))
+    }
+
+    @Test
+    fun clientWithoutWorkersPastTheDeadlineAbandonsTheSession() {
+        assertTrue(csqttAbandoned(uptimeMs = ProfileFailoverPolicy.CSQTT_CONNECT_DEADLINE_MS + 1))
+    }
+
+    @Test
+    fun connectedTunnelIsNeverAbandonedByAge() {
+        // An established tunnel that lost every worker keeps the session: the failover probe,
+        // not the connect watchdog, decides whether it still works.
+        assertFalse(csqttAbandoned(everConnected = true, uptimeMs = ProfileFailoverPolicy.CSQTT_CONNECT_DEADLINE_MS * 10))
+        assertFalse(csqttAbandoned(workers = 1, uptimeMs = ProfileFailoverPolicy.CSQTT_CONNECT_DEADLINE_MS * 10))
+    }
+
+    @Test
+    fun transportTimeoutsPostponeTheDeadlineBecauseTheNetworkIsGone() {
+        // Radios off or a dead upstream: the client retries and resumes on its own, so stopping
+        // the session would lose a tunnel that is only waiting for connectivity.
+        assertFalse(csqttAbandoned(degraded = true, uptimeMs = ProfileFailoverPolicy.CSQTT_CONNECT_DEADLINE_MS * 10))
+    }
+
+    //endregion
 }

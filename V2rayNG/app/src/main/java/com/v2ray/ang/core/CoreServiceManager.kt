@@ -60,6 +60,9 @@ object CoreServiceManager {
     /** Sampling window of the VPN profile-failover monitor. */
     private const val FAILOVER_SAMPLE_INTERVAL_MS = 5000L
 
+    /** Sampling window of the csqtt connect watchdog. */
+    private const val CSQTT_CONNECT_SAMPLE_INTERVAL_MS = 1000L
+
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
     private var currentConfig: ProfileItem? = null
@@ -75,6 +78,10 @@ object CoreServiceManager {
 
     @Volatile
     private var failoverJob: Job? = null
+
+    /** csqtt connect watchdog; see [startCsqttConnectWatch]. */
+    @Volatile
+    private var csqttConnectJob: Job? = null
     private val failoverPolicy = ProfileFailoverPolicy()
 
     // The native counters reset on every query, so two parallel queriers would steal bytes
@@ -273,7 +280,77 @@ object CoreServiceManager {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
         }
         NotificationManager.startSpeedNotification()
+        startCsqttConnectWatch(service)
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: CSQTT core started successfully")
+    }
+
+    /**
+     * csqtt-proxy seam: watch the csqtt session until its tunnel is established, so a session
+     * that cannot come up is reported instead of staying "connected" forever.
+     *
+     * Xray runs only as a lifecycle anchor for this profile, so nothing else notices a failing
+     * tunnel: while the client fails to join its VK call (it logs `CALL_UNAVAILABLE` and keeps
+     * printing `Активных: 0`), or after a client that will never be relaunched, the daemon,
+     * the notification and the VPN interface stay up and the UI keeps showing a live tunnel
+     * that passes no traffic. This watchdog turns the client's own evidence into the regular
+     * failure path: rotation when profile failover is enabled and another profile exists,
+     * otherwise the stop path plus the failure message.
+     */
+    private fun startCsqttConnectWatch(service: Service) {
+        csqttConnectJob?.cancel()
+        csqttConnectJob = failoverScope.launch {
+            while (isActive) {
+                delay(CSQTT_CONNECT_SAMPLE_INTERVAL_MS)
+                if (!isRunning() || currentConfig?.configType != EConfigType.CSQTT) return@launch
+                // No upstream network: no client can connect, and the running client resumes
+                // by itself when the network returns. Judge nothing until one exists.
+                if (!upstreamAvailable) continue
+                val sample = CsqttProcess.tunnelSample() ?: return@launch
+                if (!ProfileFailoverPolicy.csqttSessionAbandoned(
+                        terminalFailure = sample.terminalFailure,
+                        everConnected = sample.everConnected,
+                        workers = sample.workers,
+                        degraded = sample.degraded,
+                        uptimeMs = sample.uptimeMs,
+                    )
+                ) {
+                    continue
+                }
+                reportCsqttSessionAbandoned(service, sample)
+                return@launch
+            }
+        }
+    }
+
+    /**
+     * Failure path for a csqtt session whose tunnel cannot come up.
+     *
+     * Rotation stays with the failover monitor whenever the user enabled it: that monitor
+     * probes this same client and owns the profile selection, so rotating here too would
+     * advance the selection twice. Without an alternative profile (or with failover off) the
+     * session is announced as a failed start and stopped through the regular service command,
+     * so the UI leaves "connected" and the VPN does not stay on a blackhole tunnel.
+     */
+    private fun reportCsqttSessionAbandoned(service: Service, sample: CsqttTunnelSample) {
+        val guid = MmkvManager.getSelectServer()
+        val reason = if (sample.terminalFailure) {
+            "the client will not be relaunched"
+        } else {
+            "no TURN worker connected within ${ProfileFailoverPolicy.CSQTT_CONNECT_DEADLINE_MS / 1000} s"
+        }
+        LogUtil.e(
+            AppConfig.TAG,
+            "StartCore-Manager: CSQTT session abandoned (VPN, csqtt connect, profile=$guid): $reason, " +
+                "workers=${sample.workers} degraded=${sample.degraded} uptime=${sample.uptimeMs} ms"
+        )
+        val order = MmkvManager.decodeAllServerList().filter { MmkvManager.decodeServerConfig(it) != null }
+        val next = ProfileFailoverPolicy.nextProfileGuid(order, guid)
+        if (next != null && MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_PROFILE)) {
+            LogUtil.i(AppConfig.TAG, "StartCore-Manager: CSQTT profile failover rotates to $next")
+            return
+        }
+        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, "")
+        MessageHelper.sendMsg2Service(service, AppConfig.MSG_STATE_STOP, "")
     }
 
     /**
@@ -287,6 +364,8 @@ object CoreServiceManager {
         // profile switch follows the same ordering as a stop racing a network-handover reload.
         failoverJob?.cancel()
         failoverJob = null
+        csqttConnectJob?.cancel()
+        csqttConnectJob = null
         failoverPolicy.reset()
         failoverDownlinkBytes.set(0L)
         val service = getService() ?: return false

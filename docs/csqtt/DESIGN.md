@@ -121,6 +121,40 @@ in-place core reload, because csqtt owns the TUN with a server-assigned interfac
 tun2socks. Failover is suspended while no upstream network exists: without connectivity no
 profile can come up, and the running client recovers by itself when the network returns.
 
+## Connect watchdog
+
+Xray is only a lifecycle anchor for a CSQTT profile, so nothing else notices a tunnel that never
+comes up. While the client cannot join its VK call (its log shows `CALL_UNAVAILABLE` and keeps
+printing `Активных: 0 | Трафик: 0.00 МБ`) the daemon stays up, the notification keeps running and
+the UI keeps showing "connected" on a tunnel that passes nothing — observed on-device on
+2026-12-06.
+
+`CoreServiceManager.startCsqttConnectWatch` samples the client once a second through
+`CsqttProcess.tunnelSample()` and applies `ProfileFailoverPolicy.csqttSessionAbandoned`:
+
+- the supervisor will not relaunch the client (restart budget spent or relaunch failed) — the
+  session is over;
+- no TURN worker connected within `CSQTT_CONNECT_DEADLINE_MS` (120 s) of the client start — the
+  tunnel is not going to work;
+- keep waiting when a worker connected since that start (an established but idle tunnel is judged
+  by the failover probe, not here), when the client is in a transport-timeout state
+  (`NETWORK_SUSPECT`/`TUN_LOST`, i.e. the network is gone and it resumes by itself), or when no
+  upstream network exists.
+
+On abandonment the failover monitor rotates when profile failover is enabled and another profile
+exists (it probes the same client and owns the selection); otherwise the daemon sends
+`MSG_STATE_START_FAILURE` and the regular stop command, so the UI leaves "connected" and the VPN
+does not stay on a blackhole tunnel.
+
+## Groups and chains
+
+A CSQTT profile cannot be a proxy-chain hop or a policy-group member: it is not a SOCKS hop, Xray
+has no tunnel to route through, and its outbound would be a bare `freedom` — the group's traffic
+would then go direct instead of through any tunnel. `CoreConfigContextBuilder` drops such a profile
+from group and chain members with a warning, and `CoreOutboundBuilder` refuses it on the build
+side, so neither a mixed group nor a chain can leak through it. Selecting the CSQTT profile itself
+is unaffected: it has its own lifecycle branch in `CoreServiceManager.launchCore`.
+
 ## Captcha
 
 The client emits `CAPTCHA_SOLVE|<mode>|<redirect_uri>|<session_token>` when VK demands a
@@ -183,11 +217,13 @@ Static cross-check against the client source (`D:\!\Git\csqtt`, HEAD `d02da9b`, 
   `ServerCsqttActivity`, `CsqttCaptchaActivity` and the `csqtt://` deep-link scheme;
   17 csqtt strings present in all 10 locales; plugin APK ZIP contains
   `lib/arm64-v8a/libcsqtt.so`.
-- JVM: `ProfileFailoverPolicyTest` 30/30 green (covers the csqtt probe verdicts, the
-  clamped counter deltas and the full-restart decision); `:app:testPlaystoreDebugUnitTest`
-  runs 319 tests with 4 pre-existing `RootProcessRunnerTest` failures on Windows (`sh` is not
-  on `PATH`; the class shells out to `/bin/sh` and is unrelated to this change);
-  `:app:compilePlaystoreDebugKotlin` and `:app:assemblePlaystoreDebug` successful.
+- JVM: `ProfileFailoverPolicyTest` 35/35 green (covers the csqtt probe verdicts, the clamped
+  counter deltas, the full-restart decision and the connect-watchdog abandonment decisions);
+  `CoreOutboundBuilderCsqttTest` asserts that a csqtt profile is refused as an Xray outbound;
+  `:app:testPlaystoreDebugUnitTest` runs 349 tests with 4 pre-existing `RootProcessRunnerTest`
+  failures on Windows (`sh` is not on `PATH`; the class shells out to `/bin/sh` and is unrelated
+  to this change); `:app:compilePlaystoreDebugKotlin` and `:app:assemblePlaystoreRelease`
+  successful.
 
 Device verification (emulator API 33 x86_64, AVD on `F:\AndroidAvd`; a temporary x86_64
 `libcsqtt.so` was cross-compiled for the emulator because the image has no ARM translation —
@@ -218,11 +254,35 @@ the shipping plugin stays arm64-v8a; host x86_64 split APK, real csqtt peer/VK-h
   itself.
 - No FATAL exceptions in the whole session.
 
+Connect watchdog (this change, same emulator, x86_64 release build plus the matching plugin, a
+csqtt profile whose VK hashes VK refuses — the failure reported from a physical device on
+2026-12-06):
+
+- The client logged `VK Calls path failed … error_code=960 Call requires auth: anonymous calls
+  are disabled`, fell back to auto captcha, emitted `CALL_UNAVAILABLE` and kept printing
+  `Активных: 0 | Трафик: 0.00 МБ`: the tunnel never came up while the daemon and the VPN
+  interface stayed healthy, exactly the state that used to look "connected".
+- After 120 s the watchdog logged `CSQTT session abandoned (VPN, csqtt connect, profile=…): no
+  TURN worker connected within 120 s, workers=0 degraded=false uptime=120141 ms`, the app sent
+  the stop command, the VPN went `DISCONNECTED` (`reason=agentDisconnect`), the UI showed
+  "Not connected" and the client process was gone. Two runs produced one failure line each,
+  with no crash and no repeated stop.
+- Profile-failover rotation was not exercised there: the failover setting was off, so the
+  session took the stop path. The rotation decision itself is unit-tested
+  (`ProfileFailoverPolicyTest`).
+
 Not run:
 
 - Runtime captcha solve (auto/manual WebView): VK did not demand a captcha in this session
   and it cannot be forced; the solver code is ported from the native csqtt app and the URI
   policy is unit-tested.
+- A captcha solved later than the 120 s connect deadline: the watchdog counts a worker-less
+  session as abandoned after that deadline unless the client is in a transport-timeout state,
+  and the late-captcha case was not reproduced on a device. The deadline matches the failover
+  probe constant and its boundaries are unit-tested.
+- CSQTT profile inside a policy group or proxy chain on a device: the member filter and the
+  outbound refusal are unit-tested (`CoreOutboundBuilderCsqttTest`), but no group or chain with
+  a csqtt member was built on the emulator.
 - Real-ping / tcping for CSQTT (unsupported by design, no SOCKS hop).
-- Physical arm64 device (none attached; emulator verification above used the x86_64 build of
-  the same client source).
+- Physical arm64 device for this change (verification above used the x86_64 build of the same
+  client source).

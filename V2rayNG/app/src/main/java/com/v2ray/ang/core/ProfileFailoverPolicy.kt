@@ -123,6 +123,39 @@ class ProfileFailoverPolicy(
             return if (uptimeMs > CSQTT_CONNECT_DEADLINE_MS) false else null
         }
 
+        /**
+         * Whether a CSQTT session must be reported as failed instead of staying silently
+         * "connected". Xray runs only as a lifecycle anchor for this profile, so a client that
+         * never connects a worker keeps the daemon, the notification and the VPN interface up
+         * while nothing passes: the app has no state of its own that could say otherwise, and
+         * only the client's own evidence can.
+         *
+         * The session is abandoned when the supervisor will never relaunch the client, or when
+         * the client lived past [CSQTT_CONNECT_DEADLINE_MS] without connecting a single worker.
+         * A client that connects no worker does not count while it is in a transport-timeout
+         * state ([degraded]): it is retrying a network that is not there yet and recovers by
+         * itself when the network returns, so stopping the session then would lose a tunnel
+         * that is merely waiting for connectivity.
+         *
+         * @param terminalFailure the supervisor spent its restart budget or could not relaunch
+         * @param everConnected a worker connected since the current client process started
+         * @param workers active TURN workers in the latest STATS
+         * @param degraded NETWORK_SUSPECT or TUN_LOST arrived and no worker connected since
+         * @param uptimeMs elapsed time since the current client process started
+         */
+        fun csqttSessionAbandoned(
+            terminalFailure: Boolean,
+            everConnected: Boolean,
+            workers: Int,
+            degraded: Boolean,
+            uptimeMs: Long,
+        ): Boolean {
+            if (terminalFailure) return true
+            if (everConnected || workers > 0) return false
+            if (degraded) return false
+            return uptimeMs > CSQTT_CONNECT_DEADLINE_MS
+        }
+
         /** csqtt emits STATS every 500 ms; this many missed readings mean the client stalled. */
         const val CSQTT_STALE_STATS_MS = 5_000L
 
