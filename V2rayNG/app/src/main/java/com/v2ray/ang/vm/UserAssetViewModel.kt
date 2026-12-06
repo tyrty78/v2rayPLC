@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.dto.UrlFetchProxy
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.extension.concatUrl
@@ -93,10 +94,10 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
 
             val proxyUsername = SettingsManager.getSocksUsername()
             val proxyPassword = SettingsManager.getSocksPassword()
-            val httpPort = SettingsManager.getUrlFetchProxyPort()
+            val proxy = SettingsManager.getUrlFetchProxy()
 
             val result = withContext(Dispatchers.IO) {
-                downloadGeoFiles(extDir, httpPort, proxyUsername, proxyPassword)
+                downloadGeoFiles(extDir, proxy, proxyUsername, proxyPassword)
             }
 
             if (result.successCount > 0) {
@@ -149,7 +150,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
 
     suspend fun downloadGeoFiles(
         extDir: File,
-        httpPort: Int,
+        proxy: UrlFetchProxy = UrlFetchProxy.DIRECT,
         proxyUsername: String? = null,
         proxyPassword: String? = null,
         onProgress: (suspend (String) -> Unit)? = null
@@ -163,8 +164,8 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                 val item = cache.assetUrl
                 _uiState.value = _uiState.value.copy(downloadingItem = item.remarks)
                 onProgress?.invoke(item.remarks)
-                val portsToTry = if (httpPort == 0) listOf(0) else listOf(httpPort, 0)
-                if (portsToTry.any { tryDownload(item, extDir, it, proxyUsername, proxyPassword) }) {
+                val proxiesToTry = if (proxy.isDirect) listOf(UrlFetchProxy.DIRECT) else listOf(proxy, UrlFetchProxy.DIRECT)
+                if (proxiesToTry.any { tryDownload(item, extDir, it, proxyUsername, proxyPassword) }) {
                     successCount++
                 } else {
                     failures.add(item.remarks)
@@ -180,7 +181,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
     private fun tryDownload(
         item: AssetUrlItem,
         extDir: File,
-        httpPort: Int,
+        proxy: UrlFetchProxy,
         proxyUsername: String? = null,
         proxyPassword: String? = null
     ): Boolean {
@@ -192,7 +193,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                     UrlContentRequest(
                         url = item.url,
                         timeout = 15000,
-                        httpPort = httpPort,
+                        proxy = proxy,
                         proxyUsername = proxyUsername,
                         proxyPassword = proxyPassword
                     ),

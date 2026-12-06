@@ -97,16 +97,15 @@ Real-ping / tcping are unsupported (no SOCKS hop, peer host is display-only).
 ### App URL fetches
 
 A csqtt profile has **no local proxy hop**, so an app-initiated fetch must not be sent to the
-local proxy port. `SettingsManager.getUrlFetchProxyPort()` returns 0 for a selected `CSQTT`
-profile and every fetch path (subscription update, geo/assets download, app update check,
-IP info) then issues the request directly: the app's own process is outside this VPN, and the
-anchor core answers on an ephemeral port with a freedom outbound, so a request through it would
-leave directly anyway — never through the tunnel. Before this, a subscription update under
-csqtt first dialed the configured local port (`10808`), which nothing listens on, and logged
-`Failed to get URL content … 127.0.0.1:10808 ECONNREFUSED` before falling back to the direct
-fetch (observed on a device, 2026-12-06). The anchor keeps its ephemeral port: making it listen
-on the configured port would only advertise a proxy that does not tunnel, and the app's fetch
-code speaks the HTTP proxy protocol while the anchor's inbound is SOCKS.
+local proxy port. `SettingsManager.getUrlFetchProxy()` returns `UrlFetchProxy.DIRECT` for a
+selected `CSQTT` profile and every fetch path (subscription update, geo/assets download, app
+update check, IP info) then issues the request directly: the app's own process is outside this
+VPN, and the anchor core answers on an ephemeral port with a freedom outbound, so a request
+through it would leave directly anyway — never through the tunnel. Before this, a subscription
+update under csqtt first dialed the configured local port (`10808`), which nothing listens on,
+and logged `Failed to get URL content … 127.0.0.1:10808 ECONNREFUSED` before falling back to the
+direct fetch (observed on a device, 2026-12-06). The anchor keeps its ephemeral port: making it
+listen on the configured port would only advertise a proxy that does not tunnel.
 
 ## Profile failover
 

@@ -13,7 +13,7 @@ import com.v2ray.ang.AppConfig
  * over an abstract UDS by CsqttProcess.
  *
  * The listener takes an ephemeral port, not the user's configured SOCKS port: this inbound is
- * not an app-facing proxy hop (a csqtt profile has none, see SettingsManager.getUrlFetchProxyPort)
+ * not an app-facing proxy hop (a csqtt profile has none, see SettingsManager.getUrlFetchProxy)
  * and a request sent through it would leave directly instead of entering the tunnel. Keeping it
  * off the configured port avoids colliding with it and avoids advertising a proxy that does not
  * tunnel.

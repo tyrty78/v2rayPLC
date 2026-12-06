@@ -4,6 +4,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.LOOPBACK
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.dto.UrlFetchProxy
 import okhttp3.Credentials
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -109,17 +110,16 @@ object HttpUtil {
      *
      * @param url The URL to fetch content from.
      * @param timeout The timeout value in milliseconds.
-     * @param httpPort The HTTP port to use.
      * @return The content of the URL as a string.
      */
     fun getUrlContent(request: UrlContentRequest): String? {
         val url = request.url ?: return null
-        val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)
+        val client = buildOkHttpClient(request.timeout, request.proxy, request.proxyUsername, request.proxyPassword, followRedirects = true)
         val requestBuilder = Request.Builder()
             .url(url)
             .get()
             .header("Connection", "close")
-        if (request.httpPort != 0 && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
+        if (request.proxy.usesHttpInbound && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
             requestBuilder.header("Proxy-Authorization", Credentials.basic(request.proxyUsername, request.proxyPassword))
         }
         try {
@@ -141,7 +141,6 @@ object HttpUtil {
      *
      * @param url The URL to fetch content from.
      * @param timeout The timeout value in milliseconds.
-     * @param httpPort The HTTP port to use.
      * @param onResponseHeaders Receives the headers of the successful response that produced the returned content.
      * @return The content of the URL as a string.
      * @throws IOException If an I/O error occurs.
@@ -161,7 +160,7 @@ object HttpUtil {
 
         while (redirects++ < maxRedirects) {
             if (currentUrl == null) continue
-            val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = false)
+            val client = buildOkHttpClient(request.timeout, request.proxy, request.proxyUsername, request.proxyPassword, followRedirects = false)
             val finalUserAgent = if (request.userAgent.isNullOrBlank()) {
                 "v2rayNG/${BuildConfig.VERSION_NAME}"
             } else {
@@ -239,7 +238,7 @@ object HttpUtil {
 
     private fun buildOkHttpClient(
         timeout: Int,
-        httpPort: Int,
+        proxy: UrlFetchProxy,
         proxyUsername: String?,
         proxyPassword: String?,
         followRedirects: Boolean
@@ -250,9 +249,14 @@ object HttpUtil {
             .followRedirects(followRedirects)
             .followSslRedirects(followRedirects)
 
-        if (httpPort != 0) {
-            builder.proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress(LOOPBACK, httpPort)))
-            if (!proxyUsername.isNullOrBlank() && !proxyPassword.isNullOrBlank()) {
+        if (!proxy.isDirect) {
+            val type = if (proxy.usesHttpInbound) Proxy.Type.HTTP else Proxy.Type.SOCKS
+            builder.proxy(Proxy(type, InetSocketAddress(LOOPBACK, proxy.port)))
+            // Proxy-Authorization is a header of the HTTP proxy protocol. A SOCKS5 proxy would need
+            // the credentials during the handshake, which java.net exposes only through the
+            // process-wide java.net.Authenticator; SettingsManager.getUrlFetchProxy therefore never
+            // picks SOCKS for an authenticated inbound and fetches directly in that case.
+            if (proxy.usesHttpInbound && !proxyUsername.isNullOrBlank() && !proxyPassword.isNullOrBlank()) {
                 builder.proxyAuthenticator { _, response ->
                     if (response.request.header("Proxy-Authorization") != null) {
                         null
@@ -292,12 +296,12 @@ object HttpUtil {
         targetFile: File
     ): Boolean {
         val url = request.url ?: return false
-        val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)
+        val client = buildOkHttpClient(request.timeout, request.proxy, request.proxyUsername, request.proxyPassword, followRedirects = true)
         val requestBuilder = Request.Builder()
             .url(url)
             .get()
             .header("Connection", "close")
-        if (request.httpPort != 0 && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
+        if (request.proxy.usesHttpInbound && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
             requestBuilder.header("Proxy-Authorization", Credentials.basic(request.proxyUsername, request.proxyPassword))
         }
 

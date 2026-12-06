@@ -11,6 +11,7 @@ import com.v2ray.ang.AppConfig.GEOIP_PRIVATE
 import com.v2ray.ang.AppConfig.GEOSITE_PRIVATE
 import com.v2ray.ang.AppConfig.TAG_DIRECT
 import com.v2ray.ang.AppConfig.VPN
+import com.v2ray.ang.dto.UrlFetchProxy
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileEntry
 import com.v2ray.ang.dto.entities.RulesetItem
@@ -294,32 +295,56 @@ object SettingsManager {
     }
 
     /**
-     * Get the local proxy port an app-initiated URL fetch (subscription update, geo assets,
-     * update check) may use, or 0 when that request must be issued directly.
+     * Get the local proxy an app-initiated URL fetch (subscription update, geo assets, update check)
+     * may use, or [UrlFetchProxy.DIRECT] when that request must be issued directly.
      *
-     * A csqtt profile tunnels whole packets through its own TUN device, so it exposes no local
-     * proxy hop: Xray runs only as an anchor with a freedom outbound (CsqttAnchorConfig) and,
-     * in the default per-app configuration, the app's own process is outside that VPN. Dialing
-     * the local proxy port for such a profile therefore fails with ECONNREFUSED and would, if
-     * anything answered there, still leave the process directly. The fetch is issued directly
-     * instead; when the process itself is routed into the tunnel it takes it like any other
-     * traffic.
+     * Two cases have no usable app-facing proxy hop and are issued directly:
+     * - a csqtt profile tunnels whole packets through its own TUN device, so its Xray anchor runs
+     *   with a freedom outbound only (CsqttAnchorConfig), and in the default per-app configuration
+     *   the app's own process is outside that VPN. Dialing a local proxy port for such a profile
+     *   fails with ECONNREFUSED and would, if anything answered there, still leave the process
+     *   directly.
+     * - the socks inbound is configured with a username and password: SOCKS5 credentials are not
+     *   available per client from java.net, so the fetch cannot be authenticated (HttpUtil).
      */
-    fun getUrlFetchProxyPort(): Int {
-        return urlFetchProxyPort(
+    fun getUrlFetchProxy(): UrlFetchProxy {
+        return urlFetchProxy(
             configType = MmkvManager.getSelectServer()
                 ?.let { decodeServerConfig(it) }
                 ?.configType,
-            localProxyPort = getHttpPort(),
+            isXrayCore = Utils.isXray(),
+            socksAuthConfigured = getSocksUsername() != null && getSocksPassword() != null,
+            socksPort = getSocksPort(),
+            httpPort = getHttpPort(),
         )
     }
 
     /**
-     * Deterministic part of [getUrlFetchProxyPort], without storage access, so a JVM test can
-     * assert the decision itself.
+     * Deterministic part of [getUrlFetchProxy], without storage access, so a JVM test can assert
+     * the decision itself.
+     *
+     * The Xray configuration declares only a socks inbound (CoreConfigManager.configureInbounds), so
+     * a fetch through the local proxy has to speak SOCKS5 there; the HTTP inbound the decision below
+     * keeps using for the non-Xray core and for custom profiles does not exist on that port.
      */
-    internal fun urlFetchProxyPort(configType: EConfigType?, localProxyPort: Int): Int {
-        return if (configType == EConfigType.CSQTT) 0 else localProxyPort
+    internal fun urlFetchProxy(
+        configType: EConfigType?,
+        isXrayCore: Boolean,
+        socksAuthConfigured: Boolean,
+        socksPort: Int,
+        httpPort: Int,
+    ): UrlFetchProxy {
+        return when {
+            configType == EConfigType.CSQTT -> UrlFetchProxy.DIRECT
+            // The non-Xray core adds an HTTP inbound one port above the socks one.
+            !isXrayCore -> UrlFetchProxy(port = httpPort, protocol = UrlFetchProxy.Protocol.HTTP)
+            // A custom profile brings its own JSON, so its inbound protocol is unknown: keep the
+            // HTTP assumption this fetch path always made instead of silently changing it.
+            configType == EConfigType.CUSTOM ->
+                UrlFetchProxy(port = httpPort, protocol = UrlFetchProxy.Protocol.HTTP)
+            socksAuthConfigured -> UrlFetchProxy.DIRECT
+            else -> UrlFetchProxy(port = socksPort, protocol = UrlFetchProxy.Protocol.SOCKS)
+        }
     }
 
     private fun IsDynamicSocksPort(): Boolean {

@@ -31,12 +31,12 @@ object UpdateCheckerManager {
             )
         )
         if (response.isNullOrEmpty()) {
-            val httpPort = SettingsManager.getUrlFetchProxyPort()
+            val proxy = SettingsManager.getUrlFetchProxy()
             response = HttpUtil.getUrlContent(
                 UrlContentRequest(
                     url = url,
                     timeout = 5000,
-                    httpPort = httpPort,
+                    proxy = proxy,
                     proxyUsername = proxyUsername,
                     proxyPassword = proxyPassword
                 )

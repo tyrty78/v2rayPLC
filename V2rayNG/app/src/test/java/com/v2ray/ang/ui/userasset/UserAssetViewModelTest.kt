@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.userasset
 
 import android.app.Application
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.dto.UrlFetchProxy
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.vm.UserAssetViewModel
@@ -85,7 +86,7 @@ class UserAssetViewModelTest {
             val progressItems = mutableListOf<String>()
             val downloadingStates = mutableListOf<String?>()
             runBlocking {
-                viewModel.downloadGeoFiles(dir, 0) { remarks ->
+                viewModel.downloadGeoFiles(dir, UrlFetchProxy.DIRECT) { remarks ->
                     progressItems.add(remarks)
                     downloadingStates.add(viewModel.uiState.value.downloadingItem)
                 }
