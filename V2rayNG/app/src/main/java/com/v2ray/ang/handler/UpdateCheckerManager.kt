@@ -75,16 +75,41 @@ object UpdateCheckerManager {
         }
     }
 
-    private fun compareVersions(version1: String, version2: String): Int {
-        val v1 = version1.split(".")
-        val v2 = version2.split(".")
+    /**
+     * Compares release tags such as `2.4.4`, `2.4.5` and `2.4.5-1`.
+     *
+     * The numeric core decides first. A suffix after `-` (or `+`) is a build/revision on top of that
+     * core version, so `2.4.5-1` is newer than `2.4.5` and `2.4.5-1` is older than `2.4.5-2`. This is
+     * the version format this fork ships (`2.4.5-1` = first fork build of upstream 2.4.5), so it is a
+     * revision counter, not a pre-release marker.
+     */
+    internal fun compareVersions(version1: String, version2: String): Int {
+        val v1 = parseVersion(version1)
+        val v2 = parseVersion(version2)
 
-        for (i in 0 until maxOf(v1.size, v2.size)) {
-            val num1 = if (i < v1.size) v1[i].toInt() else 0
-            val num2 = if (i < v2.size) v2[i].toInt() else 0
-            if (num1 != num2) return num1 - num2
+        for (i in 0 until maxOf(v1.core.size, v2.core.size)) {
+            val num1 = v1.core.getOrElse(i) { 0 }
+            val num2 = v2.core.getOrElse(i) { 0 }
+            if (num1 != num2) return if (num1 > num2) 1 else -1
         }
-        return 0
+        if (v1.suffix == v2.suffix) return 0
+        if (v1.suffix.isEmpty()) return -1
+        if (v2.suffix.isEmpty()) return 1
+        val num1 = v1.suffix.toIntOrNull()
+        val num2 = v2.suffix.toIntOrNull()
+        if (num1 != null && num2 != null) return if (num1 > num2) 1 else -1
+        // Unparsable suffixes keep the comparison total and deterministic instead of throwing.
+        return v1.suffix.compareTo(v2.suffix).coerceIn(-1, 1)
+    }
+
+    private data class ParsedVersion(val core: List<Int>, val suffix: String)
+
+    private fun parseVersion(version: String): ParsedVersion {
+        val trimmed = version.trim().removePrefix("v")
+        val separator = trimmed.indexOfFirst { it == '-' || it == '+' }
+        val core = if (separator < 0) trimmed else trimmed.substring(0, separator)
+        val suffix = if (separator < 0) "" else trimmed.substring(separator + 1)
+        return ParsedVersion(core.split('.').map { it.toIntOrNull() ?: 0 }, suffix)
     }
 
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
