@@ -295,6 +295,46 @@ object SettingsManager {
     }
 
     /**
+     * Port of the local HTTP inbound that may be appended to the VPN, or `null` when this
+     * configuration has no HTTP listener to name.
+     *
+     * [VpnService.Builder.setHttpProxy] takes an HTTP proxy only, so the port handed to Android must
+     * belong to an inbound that really speaks HTTP. [CoreConfigManager.configureInbounds] declares the
+     * HTTP inbound next to the socks one for the non-Xray core, and declares the same inbound for the
+     * Xray core when the "append HTTP proxy to VPN" setting is on. The remaining cases have no HTTP
+     * listener:
+     * - a csqtt profile runs the Xray anchor on its own socks-only configuration (CsqttAnchorConfig);
+     * - a custom profile brings its own inbounds, whose protocol and port are not ours to assume;
+     * - with the local proxy disabled, CoreConfigManager drops every socks and http inbound.
+     */
+    fun getVpnHttpProxyPort(): Int? {
+        return vpnHttpProxyPort(
+            configType = MmkvManager.getSelectServer()
+                ?.let { decodeServerConfig(it) }
+                ?.configType,
+            appendHttpProxy = MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY) == true,
+            localProxyEnabled = isLocalProxyEnabled(),
+            socksPort = getSocksPort(),
+        )
+    }
+
+    /**
+     * Deterministic part of [getVpnHttpProxyPort], without storage access, so a JVM test can assert
+     * the decision itself. Both cores listen for HTTP one port above the socks inbound.
+     */
+    internal fun vpnHttpProxyPort(
+        configType: EConfigType?,
+        appendHttpProxy: Boolean,
+        localProxyEnabled: Boolean,
+        socksPort: Int,
+    ): Int? {
+        if (!appendHttpProxy || !localProxyEnabled) return null
+        if (configType == EConfigType.CSQTT || configType == EConfigType.CUSTOM) return null
+        val port = socksPort + 1
+        return if (port in 1..65535) port else null
+    }
+
+    /**
      * Get the local proxy an app-initiated URL fetch (subscription update, geo assets, update check)
      * may use, or [UrlFetchProxy.DIRECT] when that request must be issued directly.
      *
@@ -323,9 +363,10 @@ object SettingsManager {
      * Deterministic part of [getUrlFetchProxy], without storage access, so a JVM test can assert
      * the decision itself.
      *
-     * The Xray configuration declares only a socks inbound (CoreConfigManager.configureInbounds), so
-     * a fetch through the local proxy has to speak SOCKS5 there; the HTTP inbound the decision below
-     * keeps using for the non-Xray core and for custom profiles does not exist on that port.
+     * The Xray configuration keeps a socks inbound (and adds an http one only for the VPN HTTP
+     * proxy setting), so a fetch through the local proxy has to speak SOCKS5 there; the HTTP
+     * inbound the decision below keeps using for the non-Xray core and for custom profiles is not
+     * on that port.
      */
     internal fun urlFetchProxy(
         configType: EConfigType?,
@@ -498,6 +539,19 @@ object SettingsManager {
      */
     fun isRootMode(): Boolean {
         return MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_MODE_ENABLE, false)
+    }
+
+    /**
+     * Check if the configuration keeps its local socks and http inbounds.
+     *
+     * HEV-tun VPN, root mode, and root LAN sharing need the socks inbound, so they force it on; the
+     * remaining setups follow the "enable local proxy" setting.
+     */
+    fun isLocalProxyEnabled(): Boolean {
+        return (isVpnMode() && isUsingHevTun()) ||
+                isRootMode() ||
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_LAN_SHARING) ||
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_LOCAL_PROXY, true)
     }
 
     /**

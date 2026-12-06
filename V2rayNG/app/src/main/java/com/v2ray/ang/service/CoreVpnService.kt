@@ -262,8 +262,10 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Android Q (API 29) and above: Configure metering and HTTP proxy
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
-            if (MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
-                builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
+            // Android only takes an HTTP proxy here, so the port must own an HTTP inbound; a socks
+            // port would make every app that honours the proxy speak HTTP to a SOCKS listener.
+            SettingsManager.getVpnHttpProxyPort()?.let { port ->
+                builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, port))
             }
         }
     }

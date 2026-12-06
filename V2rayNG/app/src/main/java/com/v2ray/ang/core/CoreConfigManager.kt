@@ -539,12 +539,7 @@ object CoreConfigManager {
      */
     private fun configureInbounds(v2rayConfig: V2rayConfig) {
         val vpn = SettingsManager.isVpnMode()
-        val useHev = SettingsManager.isUsingHevTun()
-        val forcedByHev = vpn && useHev
-        val forcedBySocksRoot = SettingsManager.isRootMode()
-                || MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_LAN_SHARING)
-
-        val enableLocalProxy = forcedByHev || forcedBySocksRoot || MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_LOCAL_PROXY, true)
+        val enableLocalProxy = SettingsManager.isLocalProxyEnabled()
 
         val socksPort = SettingsManager.getSocksPort()
         val socksUsername = SettingsManager.getSocksUsername()
@@ -584,11 +579,20 @@ object CoreConfigManager {
             inbound1.sniffing?.destOverride?.add("fakedns")
         }
 
-        if (!Utils.isXray()) {
+        // The non-Xray core always serves the local HTTP proxy; the Xray core serves it only when
+        // the VPN appends one, because that is the only case that hands the port to Android.
+        val httpInboundPort = if (!Utils.isXray()) {
+            SettingsManager.getHttpPort()
+        } else if (vpn) {
+            SettingsManager.getVpnHttpProxyPort()
+        } else {
+            null
+        }
+        if (httpInboundPort != null) {
             val inbound2 = JsonUtil.fromJson(JsonUtil.toJson(inbound1), V2rayConfig.InboundBean::class.java)
                 ?: error("Failed to clone inbound template")
             inbound2.tag = EConfigType.HTTP.name.lowercase()
-            inbound2.port = SettingsManager.getHttpPort()
+            inbound2.port = httpInboundPort
             inbound2.protocol = EConfigType.HTTP.name.lowercase()
             inbound2.settings?.auth = null
             inbound2.settings?.udp = null
