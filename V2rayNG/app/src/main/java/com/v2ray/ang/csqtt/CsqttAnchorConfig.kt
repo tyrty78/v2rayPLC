@@ -11,6 +11,12 @@ import com.v2ray.ang.AppConfig
  * speed loop) with a trivial loopback SOCKS inbound and a freedom outbound, and tunFd=0 so
  * the native core does not also read the TUN. The real TUN fd is handed to the csqtt client
  * over an abstract UDS by CsqttProcess.
+ *
+ * The listener takes an ephemeral port, not the user's configured SOCKS port: this inbound is
+ * not an app-facing proxy hop (a csqtt profile has none, see SettingsManager.getUrlFetchProxyPort)
+ * and a request sent through it would leave directly instead of entering the tunnel. Keeping it
+ * off the configured port avoids colliding with it and avoids advertising a proxy that does not
+ * tunnel.
  */
 internal object CsqttAnchorConfig {
 

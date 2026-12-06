@@ -543,8 +543,8 @@ object AngConfigManager {
                 )
             }
 
+            val httpPort = SettingsManager.getUrlFetchProxyPort()
             var configText = try {
-                val httpPort = SettingsManager.getHttpPort()
                 HttpUtil.getUrlContentWithUserAgent(
                     UrlContentRequest(
                         url = url,
@@ -561,7 +561,9 @@ object AngConfigManager {
                 LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
                 ""
             }
-            if (configText.isEmpty()) {
+            // httpPort == 0 means the attempt above was already direct (a csqtt profile has no
+            // local proxy hop), so repeating it would only double the timeout on a failing URL.
+            if (configText.isEmpty() && httpPort != 0) {
                 configText = try {
                     HttpUtil.getUrlContentWithUserAgent(
                         UrlContentRequest(

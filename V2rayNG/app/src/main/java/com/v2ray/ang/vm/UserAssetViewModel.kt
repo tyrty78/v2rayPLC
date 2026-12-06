@@ -93,7 +93,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
 
             val proxyUsername = SettingsManager.getSocksUsername()
             val proxyPassword = SettingsManager.getSocksPassword()
-            val httpPort = SettingsManager.getHttpPort()
+            val httpPort = SettingsManager.getUrlFetchProxyPort()
 
             val result = withContext(Dispatchers.IO) {
                 downloadGeoFiles(extDir, httpPort, proxyUsername, proxyPassword)

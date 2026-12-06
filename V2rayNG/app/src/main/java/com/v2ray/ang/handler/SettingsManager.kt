@@ -293,6 +293,35 @@ object SettingsManager {
         return getSocksPort() + if (Utils.isXray()) 0 else 1
     }
 
+    /**
+     * Get the local proxy port an app-initiated URL fetch (subscription update, geo assets,
+     * update check) may use, or 0 when that request must be issued directly.
+     *
+     * A csqtt profile tunnels whole packets through its own TUN device, so it exposes no local
+     * proxy hop: Xray runs only as an anchor with a freedom outbound (CsqttAnchorConfig) and,
+     * in the default per-app configuration, the app's own process is outside that VPN. Dialing
+     * the local proxy port for such a profile therefore fails with ECONNREFUSED and would, if
+     * anything answered there, still leave the process directly. The fetch is issued directly
+     * instead; when the process itself is routed into the tunnel it takes it like any other
+     * traffic.
+     */
+    fun getUrlFetchProxyPort(): Int {
+        return urlFetchProxyPort(
+            configType = MmkvManager.getSelectServer()
+                ?.let { decodeServerConfig(it) }
+                ?.configType,
+            localProxyPort = getHttpPort(),
+        )
+    }
+
+    /**
+     * Deterministic part of [getUrlFetchProxyPort], without storage access, so a JVM test can
+     * assert the decision itself.
+     */
+    internal fun urlFetchProxyPort(configType: EConfigType?, localProxyPort: Int): Int {
+        return if (configType == EConfigType.CSQTT) 0 else localProxyPort
+    }
+
     private fun IsDynamicSocksPort(): Boolean {
         return MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_SOCKS_PORT, false)
     }

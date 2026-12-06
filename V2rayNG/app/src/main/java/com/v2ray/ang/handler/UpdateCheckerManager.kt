@@ -31,7 +31,7 @@ object UpdateCheckerManager {
             )
         )
         if (response.isNullOrEmpty()) {
-            val httpPort = SettingsManager.getHttpPort()
+            val httpPort = SettingsManager.getUrlFetchProxyPort()
             response = HttpUtil.getUrlContent(
                 UrlContentRequest(
                     url = url,

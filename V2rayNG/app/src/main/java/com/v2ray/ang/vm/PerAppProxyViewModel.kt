@@ -180,7 +180,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
             if (content.isNullOrEmpty()) {
                 val proxyUsername = SettingsManager.getSocksUsername()
                 val proxyPassword = SettingsManager.getSocksPassword()
-                val httpPort = SettingsManager.getHttpPort()
+                val httpPort = SettingsManager.getUrlFetchProxyPort()
                 content = withContext(Dispatchers.IO) {
                     HttpUtil.getUrlContent(
                         UrlContentRequest(

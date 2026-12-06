@@ -59,7 +59,7 @@ object SpeedtestManager {
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
-        val httpPort = SettingsManager.getHttpPort()
+        val httpPort = SettingsManager.getUrlFetchProxyPort()
         if (httpPort == 0) return null
         val content = HttpUtil.getUrlContent(
             UrlContentRequest(

@@ -114,7 +114,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
                     if (fetched.isNullOrEmpty()) {
                         val proxyUsername = SettingsManager.getSocksUsername()
                         val proxyPassword = SettingsManager.getSocksPassword()
-                        val httpPort = SettingsManager.getHttpPort()
+                        val httpPort = SettingsManager.getUrlFetchProxyPort()
                         realContent = HttpUtil.getUrlContent(
                             UrlContentRequest(
                                 url = realContent,
