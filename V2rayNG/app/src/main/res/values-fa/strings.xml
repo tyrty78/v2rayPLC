@@ -637,9 +637,6 @@
     <string name="server_lab_csqtt_peer">همتای سرور (نشانی:پورت)</string>
     <string name="server_lab_csqtt_vk_session">نشست VK (کوکی یا توکن)</string>
     <string name="server_lab_csqtt_password">رمز تونل</string>
-    <string name="server_lab_csqtt_turn">سرور TURN (اختیاری)</string>
-    <string name="server_lab_csqtt_turn_port">پورت TURN (اختیاری)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">IPهای TURN سفارشی (اختیاری)</string>
     <string name="server_lab_csqtt_workers">تعداد ورکرها</string>
     <string name="server_lab_csqtt_obfs">مبهم‌سازی</string>
     <string name="server_lab_csqtt_turn_transport">انتقال TURN</string>

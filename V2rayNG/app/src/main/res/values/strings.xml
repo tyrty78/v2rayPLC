@@ -136,9 +136,6 @@
     <string name="server_lab_csqtt_peer">Server peer (address:port)</string>
     <string name="server_lab_csqtt_vk_session">VK session (cookies or token)</string>
     <string name="server_lab_csqtt_password">Tunnel password</string>
-    <string name="server_lab_csqtt_turn">TURN server (optional)</string>
-    <string name="server_lab_csqtt_turn_port">TURN port (optional)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">Custom TURN IPs (optional)</string>
     <string name="server_lab_csqtt_workers">Workers</string>
     <string name="server_lab_csqtt_obfs">Obfuscation</string>
     <string name="server_lab_csqtt_turn_transport">TURN transport</string>

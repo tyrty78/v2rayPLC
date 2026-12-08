@@ -136,9 +136,6 @@
     <string name="server_lab_csqtt_peer">Пир сервера (адрес:порт)</string>
     <string name="server_lab_csqtt_vk_session">VK-сессия (cookies или токен)</string>
     <string name="server_lab_csqtt_password">Пароль туннеля</string>
-    <string name="server_lab_csqtt_turn">TURN-сервер (необязательно)</string>
-    <string name="server_lab_csqtt_turn_port">Порт TURN (необязательно)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">Свои TURN IP (необязательно)</string>
     <string name="server_lab_csqtt_workers">Воркеры</string>
     <string name="server_lab_csqtt_obfs">Обфускация</string>
     <string name="server_lab_csqtt_turn_transport">Транспорт TURN</string>

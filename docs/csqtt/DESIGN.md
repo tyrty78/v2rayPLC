@@ -189,6 +189,12 @@ hashes are obtained out-of-band (e.g. from the csqtt app or a VK call link); the
 consumes them. `csqttVkAuthMode` defaults to `vkcalls`; `auto_js` (account token bootstrap)
 is not exposed in v1.
 
+The editor asks for the peer, the VK session and the tunnel password only. The TURN overrides
+(`csqttTurn`, `csqttTurnPort`, `csqttCustomTurnIps`) are not edited in the form: the account
+path takes TURN credentials from the VK session, while a profile imported from a `csqtt://`
+link keeps the overrides it carries and `CsqttOptions.buildArgs` still passes `--turn`, `--port`
+and `--custom-turn-ips` for it.
+
 ## Build
 
 `libcsqtt.so` (arm64-v8a) is cross-compiled from `D:\!\Git\csqtt\rust-client`:

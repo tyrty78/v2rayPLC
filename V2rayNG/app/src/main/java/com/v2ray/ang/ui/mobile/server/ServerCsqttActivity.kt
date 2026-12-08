@@ -85,24 +85,10 @@ class ServerCsqttActivity : BaseServerActivity() {
             state.csqttPassword,
             { state.csqttPassword = it }
         )
-        FormTextField(
-            stringResource(R.string.server_lab_csqtt_turn),
-            state.csqttTurn,
-            { state.csqttTurn = it },
-            placeholder = "turn.example.com"
-        )
-        FormTextField(
-            stringResource(R.string.server_lab_csqtt_turn_port),
-            state.csqttTurnPort,
-            { state.csqttTurnPort = it },
-            keyboardType = KeyboardType.Number
-        )
-        FormTextField(
-            stringResource(R.string.server_lab_csqtt_custom_turn_ips),
-            state.csqttCustomTurnIps,
-            { state.csqttCustomTurnIps = it },
-            maxLines = 2
-        )
+        // No TURN host/port/IP inputs: the account path takes TURN credentials from the VK
+        // session, and a profile imported from a csqtt:// link keeps the overrides it carries
+        // (ServerUiState round-trips them untouched), so the client still receives --turn,
+        // --port and --custom-turn-ips when a profile has them.
         FormTextField(
             stringResource(R.string.server_lab_csqtt_workers),
             state.csqttWorkers,

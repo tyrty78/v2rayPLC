@@ -635,9 +635,6 @@
     <string name="server_lab_csqtt_peer">伺服器對端 (位址:連接埠)</string>
     <string name="server_lab_csqtt_vk_session">VK 工作階段（Cookie 或權杖）</string>
     <string name="server_lab_csqtt_password">隧道密碼</string>
-    <string name="server_lab_csqtt_turn">TURN 伺服器 (選填)</string>
-    <string name="server_lab_csqtt_turn_port">TURN 連接埠 (選填)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">自訂 TURN IP (選填)</string>
     <string name="server_lab_csqtt_workers">工作執行緒數</string>
     <string name="server_lab_csqtt_obfs">混淆</string>
     <string name="server_lab_csqtt_turn_transport">TURN 傳輸</string>

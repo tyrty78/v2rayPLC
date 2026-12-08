@@ -637,9 +637,6 @@
     <string name="server_lab_csqtt_peer">সার্ভার পিয়ার (ঠিকানা:পোর্ট)</string>
     <string name="server_lab_csqtt_vk_session">VK সেশন (কুকি বা টোকেন)</string>
     <string name="server_lab_csqtt_password">টানেল পাসওয়ার্ড</string>
-    <string name="server_lab_csqtt_turn">TURN সার্ভার (ঐচ্ছিক)</string>
-    <string name="server_lab_csqtt_turn_port">TURN পোর্ট (ঐচ্ছিক)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">কাস্টম TURN IP (ঐচ্ছিক)</string>
     <string name="server_lab_csqtt_workers">ওয়ার্কার সংখ্যা</string>
     <string name="server_lab_csqtt_obfs">অবফাস্কেশন</string>
     <string name="server_lab_csqtt_turn_transport">TURN ট্রান্সপোর্ট</string>

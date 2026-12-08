@@ -639,9 +639,6 @@
     <string name="server_lab_csqtt_peer">Server peer (ünvan:port)</string>
     <string name="server_lab_csqtt_vk_session">VK sessiyası (kuki və ya token)</string>
     <string name="server_lab_csqtt_password">Tunel parolu</string>
-    <string name="server_lab_csqtt_turn">TURN serveri (istəyə bağlı)</string>
-    <string name="server_lab_csqtt_turn_port">TURN portu (istəyə bağlı)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">Xüsusi TURN IP-ləri (istəyə bağlı)</string>
     <string name="server_lab_csqtt_workers">İşçi sayı</string>
     <string name="server_lab_csqtt_obfs">Obfuscation</string>
     <string name="server_lab_csqtt_turn_transport">TURN nəqli</string>

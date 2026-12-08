@@ -635,9 +635,6 @@
     <string name="server_lab_csqtt_peer">Peer máy chủ (địa chỉ:cổng)</string>
     <string name="server_lab_csqtt_vk_session">Phiên VK (cookie hoặc token)</string>
     <string name="server_lab_csqtt_password">Mật khẩu đường hầm</string>
-    <string name="server_lab_csqtt_turn">Máy chủ TURN (tùy chọn)</string>
-    <string name="server_lab_csqtt_turn_port">Cổng TURN (tùy chọn)</string>
-    <string name="server_lab_csqtt_custom_turn_ips">IP TURN tùy chỉnh (tùy chọn)</string>
     <string name="server_lab_csqtt_workers">Số luồng</string>
     <string name="server_lab_csqtt_obfs">Làm rối</string>
     <string name="server_lab_csqtt_turn_transport">Giao vận TURN</string>
