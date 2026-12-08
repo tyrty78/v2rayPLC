@@ -36,6 +36,21 @@ class ServerBasicConfigValidationTest {
     }
 
     @Test
+    fun csqttSavesWithoutTheDuplicateEndpoint() {
+        val state = ServerUiState(
+            configType = EConfigType.CSQTT,
+            remarks = "vk",
+            address = "",
+            port = "",
+            csqttPeer = "1.2.3.4:46000"
+        )
+
+        assertTrue(viewModel.validateBasicConfig(state))
+        assertFalse(state.isAddressError)
+        assertFalse(state.isPortError)
+    }
+
+    @Test
     fun vmessRequiresAddressAndPort() {
         val state = ServerUiState(
             configType = EConfigType.VMESS,

@@ -249,6 +249,8 @@ class ServerUiState(
         val isOlc = configType == EConfigType.OLCRTC
         // csqtt-proxy seam: CSQTT keeps its endpoint in dedicated csqtt* fields.
         val isCsqtt = configType == EConfigType.CSQTT
+        // csqtt edits one peer endpoint; the list caption keeps showing its host:port.
+        val csqttEndpoint = if (isCsqtt) CsqttOptions.splitPeer(csqttPeer) else null
         val isXdrive = network == NetworkType.XDRIVE.type
 
         return initialConfig.copy(
@@ -256,8 +258,13 @@ class ServerUiState(
             remarks = remarks,
             // olcrtc-proxy seam: the profile list shows `server`, which carries the first room's
             // identity for an OLCRTC profile; the editable endpoint is the room list itself.
-            server = if (isOlc) OlcFmt.displayServer(olcRoom) else address,
-            serverPort = port,
+            // csqtt-proxy seam: likewise, server/serverPort mirror the editable peer endpoint.
+            server = when {
+                isOlc -> OlcFmt.displayServer(olcRoom)
+                isCsqtt -> csqttEndpoint?.first ?: csqttPeer.trim()
+                else -> address
+            },
+            serverPort = if (isCsqtt) csqttEndpoint?.second ?: port else port,
             password = password,
             method = when {
                 isVmess || isShadowsocks -> method
@@ -367,6 +374,16 @@ class ServerUiState(
     }
 
     companion object {
+        /**
+         * Rebuilds the single peer field for a csqtt profile saved while the editor still had
+         * separate address/port inputs: such a profile carries the endpoint only in
+         * server/serverPort, and the peer field is what the tunnel dials.
+         */
+        private fun csqttPeerFromEndpoint(config: ProfileItem): String =
+            listOfNotNull(config.server, config.serverPort)
+                .filter { it.isNotBlank() }
+                .joinToString(":")
+
         fun fromProfileItem(
             initialConfig: ProfileItem
         ): ServerUiState =
@@ -453,7 +470,8 @@ class ServerUiState(
                 olcSeiFrag = initialConfig.olcSeiFrag?.toString() ?: "",
                 olcSeiAckMs = initialConfig.olcSeiAckMs?.toString() ?: "",
                 // csqtt-proxy seam
-                csqttPeer = initialConfig.csqttPeer ?: "",
+                csqttPeer = initialConfig.csqttPeer?.takeIf { it.isNotBlank() }
+                    ?: csqttPeerFromEndpoint(initialConfig),
                 csqttVkHashes = initialConfig.csqttVkHashes ?: "",
                 csqttVkSession = initialConfig.csqttVkSession ?: "",
                 csqttPassword = initialConfig.csqttPassword ?: "",

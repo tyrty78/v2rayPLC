@@ -635,7 +635,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">যোগ করুন [CSQTT]</string>
     <string name="server_lab_csqtt_peer">সার্ভার পিয়ার (ঠিকানা:পোর্ট)</string>
-    <string name="server_lab_csqtt_vk_hashes">VK কল হ্যাশ (কমা দ্বারা পৃথক)</string>
     <string name="server_lab_csqtt_vk_session">VK সেশন (কুকি বা টোকেন)</string>
     <string name="server_lab_csqtt_password">টানেল পাসওয়ার্ড</string>
     <string name="server_lab_csqtt_turn">TURN সার্ভার (ঐচ্ছিক)</string>
@@ -646,7 +645,6 @@
     <string name="server_lab_csqtt_turn_transport">TURN ট্রান্সপোর্ট</string>
     <string name="server_lab_csqtt_srtp_mode">SRTP মোড</string>
     <string name="server_lab_csqtt_fingerprint">TLS ফিঙ্গারপ্রিন্ট</string>
-    <string name="server_lab_csqtt_client_ids">VK ক্লায়েন্ট ID</string>
     <string name="server_lab_csqtt_captcha_mode">ক্যাপচা মোড</string>
     <string name="server_lab_csqtt_vk_auth_mode">VK অথ মোড</string>
     <string name="server_lab_csqtt_generation">জেনারেশন ID (ঐচ্ছিক)</string>

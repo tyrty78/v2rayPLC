@@ -643,7 +643,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">إضافة [CSQTT]</string>
     <string name="server_lab_csqtt_peer">نظير الخادم (العنوان:المنفذ)</string>
-    <string name="server_lab_csqtt_vk_hashes">تجزئات مكالمات VK (مفصولة بفواصل)</string>
     <string name="server_lab_csqtt_vk_session">جلسة VK (ملفات تعريف الارتباط أو الرمز)</string>
     <string name="server_lab_csqtt_password">كلمة مرور النفق</string>
     <string name="server_lab_csqtt_turn">خادم TURN (اختياري)</string>
@@ -654,7 +653,6 @@
     <string name="server_lab_csqtt_turn_transport">نقل TURN</string>
     <string name="server_lab_csqtt_srtp_mode">وضع SRTP</string>
     <string name="server_lab_csqtt_fingerprint">بصمة TLS</string>
-    <string name="server_lab_csqtt_client_ids">معرفات عميل VK</string>
     <string name="server_lab_csqtt_captcha_mode">وضع الكابتشا</string>
     <string name="server_lab_csqtt_vk_auth_mode">وضع مصادقة VK</string>
     <string name="server_lab_csqtt_generation">معرف الجيل (اختياري)</string>

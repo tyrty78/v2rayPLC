@@ -635,7 +635,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">افزودن [CSQTT]</string>
     <string name="server_lab_csqtt_peer">همتای سرور (نشانی:پورت)</string>
-    <string name="server_lab_csqtt_vk_hashes">هش‌های تماس VK (جدا شده با کاما)</string>
     <string name="server_lab_csqtt_vk_session">نشست VK (کوکی یا توکن)</string>
     <string name="server_lab_csqtt_password">رمز تونل</string>
     <string name="server_lab_csqtt_turn">سرور TURN (اختیاری)</string>
@@ -646,7 +645,6 @@
     <string name="server_lab_csqtt_turn_transport">انتقال TURN</string>
     <string name="server_lab_csqtt_srtp_mode">حالت SRTP</string>
     <string name="server_lab_csqtt_fingerprint">اثر انگشت TLS</string>
-    <string name="server_lab_csqtt_client_ids">شناسه‌های کلاینت VK</string>
     <string name="server_lab_csqtt_captcha_mode">حالت کپچا</string>
     <string name="server_lab_csqtt_vk_auth_mode">حالت احراز VK</string>
     <string name="server_lab_csqtt_generation">شناسه نسل (اختیاری)</string>

@@ -6,16 +6,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.v2ray.ang.R
 import com.v2ray.ang.csqtt.CsqttOptions
+import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.ui.mobile.compose.FormDropdownField
 import com.v2ray.ang.ui.mobile.compose.FormTextField
 
 /**
  * Editor for a csqtt profile. csqtt is a packet-level TURN/RTP tunnel through a VK call:
- * the peer is the csqtt server address:port, plus VK call hashes and a tunnel password.
- * The basic address/port fields are display-only (peer host/port); dedicated csqtt* fields
- * carry the endpoint (see docs/csqtt/DESIGN.md). csqtt owns the TUN device, so Xray runs
- * only as a lifecycle anchor for this profile.
+ * the peer field is the csqtt server address:port, together with the VK account session and
+ * the tunnel password. The basic address/port fields stay hidden because the peer already
+ * carries them (see docs/csqtt/DESIGN.md), and the profile's display address/port are derived
+ * from it. csqtt owns the TUN device, so Xray runs only as a lifecycle anchor for this profile.
  */
 class ServerCsqttActivity : BaseServerActivity() {
 
@@ -39,9 +40,29 @@ class ServerCsqttActivity : BaseServerActivity() {
             title = serverConfigType.toString(),
             onSaveClick = { saveServer(uiState) }
         ) {
-            CommonBasicFields(uiState)
+            CommonBasicFields(uiState, showEndpointFields = false)
             CsqttFields(uiState)
         }
+    }
+
+    /**
+     * The peer must be host:port, the tunnel password must be set, and the profile needs a way
+     * to reach the call - a VK account session or guest call hashes imported from a deep link.
+     */
+    override fun validateProtocolConfig(config: ProfileItem): Boolean {
+        if (CsqttOptions.splitPeer(CsqttOptions.peer(config)) == null) {
+            viewModel.toast(R.string.server_lab_csqtt_peer)
+            return false
+        }
+        if (CsqttOptions.password(config).isBlank()) {
+            viewModel.toast(R.string.server_lab_csqtt_password)
+            return false
+        }
+        if (!CsqttOptions.canConnect(config)) {
+            viewModel.toast(R.string.server_lab_csqtt_vk_session)
+            return false
+        }
+        return true
     }
 
     @Composable
@@ -51,13 +72,6 @@ class ServerCsqttActivity : BaseServerActivity() {
             state.csqttPeer,
             { state.csqttPeer = it },
             placeholder = "1.2.3.4:46000"
-        )
-        FormTextField(
-            stringResource(R.string.server_lab_csqtt_vk_hashes),
-            state.csqttVkHashes,
-            { state.csqttVkHashes = it },
-            placeholder = "-Wabc,-Wdef",
-            maxLines = 3
         )
         FormTextField(
             stringResource(R.string.server_lab_csqtt_vk_session),
@@ -119,12 +133,6 @@ class ServerCsqttActivity : BaseServerActivity() {
             state.csqttFingerprint,
             CsqttOptions.FINGERPRINTS,
             { state.csqttFingerprint = it }
-        )
-        FormTextField(
-            stringResource(R.string.server_lab_csqtt_client_ids),
-            state.csqttClientIds,
-            { state.csqttClientIds = it },
-            placeholder = CsqttOptions.DEFAULT_CLIENT_IDS
         )
         FormDropdownField(
             stringResource(R.string.server_lab_csqtt_captcha_mode),

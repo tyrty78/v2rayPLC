@@ -4,6 +4,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -125,5 +126,23 @@ class CsqttOptionsTest {
         assertEquals("p=P1; remixsid=R1", e.vkSession)
         assertEquals(null, e.vkToken)
         assertEquals(CsqttOptions.DEFAULT_VK_AUTH_MODE, e.vkAuthMode)
+    }
+
+    @Test
+    fun thePeerSplitsIntoHostAndPort() {
+        assertEquals("1.2.3.4" to "46000", CsqttOptions.splitPeer("1.2.3.4:46000"))
+        assertEquals("csqtt.example.com" to "443", CsqttOptions.splitPeer(" csqtt.example.com:443 "))
+        assertEquals("[::1]" to "46000", CsqttOptions.splitPeer("[::1]:46000"))
+    }
+
+    @Test
+    fun aPeerWithoutAHostOrAValidPortIsRejected() {
+        assertNull(CsqttOptions.splitPeer(""))
+        assertNull(CsqttOptions.splitPeer("1.2.3.4"))
+        assertNull(CsqttOptions.splitPeer("1.2.3.4:"))
+        assertNull(CsqttOptions.splitPeer(":46000"))
+        assertNull(CsqttOptions.splitPeer("1.2.3.4:0"))
+        assertNull(CsqttOptions.splitPeer("1.2.3.4:70000"))
+        assertNull(CsqttOptions.splitPeer("1.2.3.4:port"))
     }
 }

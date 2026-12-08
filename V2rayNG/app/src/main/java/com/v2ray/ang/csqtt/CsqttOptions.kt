@@ -78,6 +78,22 @@ object CsqttOptions {
     val VK_AUTH_MODES = listOf("vkcalls", "legacy", VK_AUTH_MODE_AUTO_JS)
 
     fun peer(profile: ProfileItem): String = profile.csqttPeer.orEmpty().trim()
+
+    /**
+     * Splits a peer endpoint into host and port, or returns null when it is not host:port.
+     * The editor carries this endpoint in one field, and a profile's address/port (the list
+     * caption) are derived from it rather than typed a second time.
+     */
+    fun splitPeer(peer: String): Pair<String, String>? {
+        val text = peer.trim()
+        val separator = text.lastIndexOf(':')
+        if (separator <= 0 || separator == text.lastIndex) return null
+        val host = text.substring(0, separator).trim()
+        val port = text.substring(separator + 1).trim()
+        val portNumber = port.toIntOrNull() ?: return null
+        if (host.isEmpty() || portNumber !in 1..65535) return null
+        return host to portNumber.toString()
+    }
     fun vkHashes(profile: ProfileItem): String = profile.csqttVkHashes.orEmpty().trim()
     fun vkSession(profile: ProfileItem): String = profile.csqttVkSession.orEmpty().trim()
     fun password(profile: ProfileItem): String = profile.csqttPassword.orEmpty()

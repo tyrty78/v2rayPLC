@@ -29,7 +29,10 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         val remarksErr = state.remarks.isBlank()
         // olcrtc-proxy seam: OLCRTC reaches a carrier room, so it has no host:port endpoint to
         // validate; its address/port are display-only and the editor hides them.
-        val endpointFieldsRequired = state.configType != EConfigType.OLCRTC
+        // csqtt-proxy seam: CSQTT keeps its endpoint in one peer field, so its address/port are
+        // display-only too.
+        val endpointFieldsRequired = state.configType != EConfigType.OLCRTC &&
+                state.configType != EConfigType.CSQTT
         val addressErr = endpointFieldsRequired && state.address.isBlank()
         val portErr = endpointFieldsRequired &&
                 state.configType != EConfigType.HYSTERIA2 &&

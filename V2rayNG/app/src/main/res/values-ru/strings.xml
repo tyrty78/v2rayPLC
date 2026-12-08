@@ -134,7 +134,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">Добавить CSQTT</string>
     <string name="server_lab_csqtt_peer">Пир сервера (адрес:порт)</string>
-    <string name="server_lab_csqtt_vk_hashes">Хеши звонков VK (через запятую)</string>
     <string name="server_lab_csqtt_vk_session">VK-сессия (cookies или токен)</string>
     <string name="server_lab_csqtt_password">Пароль туннеля</string>
     <string name="server_lab_csqtt_turn">TURN-сервер (необязательно)</string>
@@ -145,7 +144,6 @@
     <string name="server_lab_csqtt_turn_transport">Транспорт TURN</string>
     <string name="server_lab_csqtt_srtp_mode">Режим SRTP</string>
     <string name="server_lab_csqtt_fingerprint">TLS-отпечаток</string>
-    <string name="server_lab_csqtt_client_ids">VK client IDs</string>
     <string name="server_lab_csqtt_captcha_mode">Режим капчи</string>
     <string name="server_lab_csqtt_vk_auth_mode">Режим авторизации VK</string>
     <string name="server_lab_csqtt_generation">ID поколения (необязательно)</string>

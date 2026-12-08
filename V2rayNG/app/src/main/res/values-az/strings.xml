@@ -637,7 +637,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">Əlavə et [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Server peer (ünvan:port)</string>
-    <string name="server_lab_csqtt_vk_hashes">VK zəng hashləri (vergüllə)</string>
     <string name="server_lab_csqtt_vk_session">VK sessiyası (kuki və ya token)</string>
     <string name="server_lab_csqtt_password">Tunel parolu</string>
     <string name="server_lab_csqtt_turn">TURN serveri (istəyə bağlı)</string>
@@ -648,7 +647,6 @@
     <string name="server_lab_csqtt_turn_transport">TURN nəqli</string>
     <string name="server_lab_csqtt_srtp_mode">SRTP rejimi</string>
     <string name="server_lab_csqtt_fingerprint">TLS barmaq izi</string>
-    <string name="server_lab_csqtt_client_ids">VK client ID-ləri</string>
     <string name="server_lab_csqtt_captcha_mode">Captcha rejimi</string>
     <string name="server_lab_csqtt_vk_auth_mode">VK auth rejimi</string>
     <string name="server_lab_csqtt_generation">Nəsil ID (istəyə bağlı)</string>

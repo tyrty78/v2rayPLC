@@ -134,7 +134,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">Add [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Server peer (address:port)</string>
-    <string name="server_lab_csqtt_vk_hashes">VK call hashes (comma-separated)</string>
     <string name="server_lab_csqtt_vk_session">VK session (cookies or token)</string>
     <string name="server_lab_csqtt_password">Tunnel password</string>
     <string name="server_lab_csqtt_turn">TURN server (optional)</string>
@@ -145,7 +144,6 @@
     <string name="server_lab_csqtt_turn_transport">TURN transport</string>
     <string name="server_lab_csqtt_srtp_mode">SRTP mode</string>
     <string name="server_lab_csqtt_fingerprint">TLS fingerprint</string>
-    <string name="server_lab_csqtt_client_ids">VK client IDs</string>
     <string name="server_lab_csqtt_captcha_mode">Captcha mode</string>
     <string name="server_lab_csqtt_vk_auth_mode">VK auth mode</string>
     <string name="server_lab_csqtt_generation">Generation ID (optional)</string>

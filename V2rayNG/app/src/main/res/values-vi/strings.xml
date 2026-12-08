@@ -633,7 +633,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">Thêm [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Peer máy chủ (địa chỉ:cổng)</string>
-    <string name="server_lab_csqtt_vk_hashes">Hash cuộc gọi VK (phân cách bằng dấu phẩy)</string>
     <string name="server_lab_csqtt_vk_session">Phiên VK (cookie hoặc token)</string>
     <string name="server_lab_csqtt_password">Mật khẩu đường hầm</string>
     <string name="server_lab_csqtt_turn">Máy chủ TURN (tùy chọn)</string>
@@ -644,7 +643,6 @@
     <string name="server_lab_csqtt_turn_transport">Giao vận TURN</string>
     <string name="server_lab_csqtt_srtp_mode">Chế độ SRTP</string>
     <string name="server_lab_csqtt_fingerprint">Dấu vân tay TLS</string>
-    <string name="server_lab_csqtt_client_ids">ID ứng dụng VK</string>
     <string name="server_lab_csqtt_captcha_mode">Chế độ captcha</string>
     <string name="server_lab_csqtt_vk_auth_mode">Chế độ xác thực VK</string>
     <string name="server_lab_csqtt_generation">ID thế hệ (tùy chọn)</string>

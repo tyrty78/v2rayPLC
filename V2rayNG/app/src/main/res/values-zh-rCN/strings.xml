@@ -633,7 +633,6 @@
     <!-- csqtt-proxy seam -->
     <string name="menu_item_import_config_manually_csqtt">添加 [CSQTT]</string>
     <string name="server_lab_csqtt_peer">服务器对端 (地址:端口)</string>
-    <string name="server_lab_csqtt_vk_hashes">VK 通话哈希 (逗号分隔)</string>
     <string name="server_lab_csqtt_vk_session">VK 会话（Cookie 或令牌）</string>
     <string name="server_lab_csqtt_password">隧道密码</string>
     <string name="server_lab_csqtt_turn">TURN 服务器 (可选)</string>
@@ -644,7 +643,6 @@
     <string name="server_lab_csqtt_turn_transport">TURN 传输</string>
     <string name="server_lab_csqtt_srtp_mode">SRTP 模式</string>
     <string name="server_lab_csqtt_fingerprint">TLS 指纹</string>
-    <string name="server_lab_csqtt_client_ids">VK 客户端 ID</string>
     <string name="server_lab_csqtt_captcha_mode">验证码模式</string>
     <string name="server_lab_csqtt_vk_auth_mode">VK 授权模式</string>
     <string name="server_lab_csqtt_generation">世代 ID (可选)</string>
