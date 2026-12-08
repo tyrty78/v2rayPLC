@@ -7,9 +7,11 @@ import com.v2ray.ang.dto.entities.ProfileItem
  * Maps an OLCRTC profile to olcrtc client options and the CLI YAML config.
  *
  * olcrtc tunnels traffic through a WebRTC conference (carrier room); there is no direct
- * endpoint address. server/serverPort hold the room URL host (or the raw room id) for
+ * endpoint address. server/serverPort hold the first room URL host (or the raw room id) for
  * display only — real-ping goes through OlcTestSupport, never tcping. See docs/olcrtc/DESIGN.md.
  *
+ * A profile may name several rooms as a comma-separated list: one olcrtc client process per
+ * room, and the core balances traffic across their local SOCKS hops (CoreConfigManager).
  * videochannel is deliberately unsupported: it requires an external ffmpeg binary, which
  * the Android plugin does not ship.
  */
@@ -17,6 +19,12 @@ object OlcOptions {
     const val DEFAULT_AUTH = "jitsi"
     const val DEFAULT_TRANSPORT = "vp8channel"
     const val DEFAULT_DNS = "8.8.8.8:53"
+
+    /**
+     * How many rooms one profile may carry. Each room is a separate client process on its own
+     * local SOCKS port, so the list is bounded; rooms past the limit are ignored.
+     */
+    const val MAX_ROOMS = 8
 
     val AUTH_PROVIDERS = listOf("jitsi", "telemost", "wbstream")
     val TRANSPORTS = listOf("datachannel", "vp8channel", "seichannel")
@@ -39,6 +47,35 @@ object OlcOptions {
     fun dns(profile: ProfileItem): String =
         profile.olcDns?.takeIf { it.isNotBlank() } ?: DEFAULT_DNS
 
+    /**
+     * Room list of a profile: comma- or newline-separated, trimmed, blanks dropped and
+     * duplicates removed (two clients in one room fight over the same track).
+     */
+    fun rooms(raw: String?): List<String> =
+        raw.orEmpty()
+            .split(',', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+    fun rooms(profile: ProfileItem): List<String> = rooms(profile.olcRoom)
+
+    /** First room of a profile: the single endpoint a chain hop or group member uses. */
+    fun room(profile: ProfileItem): String = rooms(profile).firstOrNull().orEmpty()
+
+    /**
+     * One profile copy per room, capped at [MAX_ROOMS].
+     *
+     * Copies differ only in `olcRoom`, so each converts to its own endpoint and outbound while
+     * every other setting (key, transport, tuning) stays shared. A single-room profile is
+     * returned unchanged, keeping the one-outbound path for it.
+     */
+    fun roomProfiles(profile: ProfileItem): List<ProfileItem> {
+        val rooms = rooms(profile)
+        if (rooms.size <= 1) return listOf(profile)
+        return rooms.take(MAX_ROOMS).map { profile.copy(olcRoom = it) }
+    }
+
     /** Transport payload params (docs/uri.md keys) for the fields the profile actually sets. */
     fun payloadParams(profile: ProfileItem): List<String> = when (transport(profile)) {
         "vp8channel" -> listOfNotNull(
@@ -58,7 +95,7 @@ object OlcOptions {
         localPort = localPort,
         auth = auth(profile),
         transport = transport(profile),
-        room = profile.olcRoom.orEmpty(),
+        room = room(profile),
         key = profile.olcKey.orEmpty(),
         token = profile.olcToken?.takeIf { it.isNotBlank() },
         dns = dns(profile),

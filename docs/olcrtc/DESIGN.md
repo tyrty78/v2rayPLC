@@ -23,6 +23,9 @@ Xray core ──socks──> 127.0.0.1:<stagedPort> ──> olcrtc CLI (libolcrt
 * `OlcRuntime` staging локальных портов (global scope + thread-local capture для real-ping).
 * `OlcOutbound` строит socks-outbound на loopback:stagedPort для Xray.
 * `OlcOptions` маппит `ProfileItem` → `OlcEndpoint`; `OlcConfig` рендерит YAML CLI-конфига.
+* Комнат в профиле может быть несколько (через запятую): `CoreConfigContextBuilder`
+  разворачивает такой профиль в один outbound на комнату и помечает план как `BALANCED`,
+  `CoreConfigManager` строит на них balancer `roundRobin` (§10).
 * `OlcCompanion`/`OlcProcess` поднимают/останавливают процессы (один процесс на endpoint).
 * `OlcFmt` парсит/кодирует deep-link `olcrtc://` (olcrtc/docs/uri.md).
 * `OlcTestSupport` изолированный замер задержки (real-ping).
@@ -46,9 +49,12 @@ Xray core ──socks──> 127.0.0.1:<stagedPort> ──> olcrtc CLI (libolcrt
 Запуск: `ProcessBuilder(executable, <config.yaml>)` — CLI принимает ровно один аргумент
 (путь к YAML), без флагов. Процесс в нашем UID; self-exclusion VPN покрывает дочерние
 процессы — защита сокетов не требуется. YAML пишется в `filesDir` (`olcrtc-<port>.yaml`);
-credentials не логируются. Readiness — TCP-probe локального SOCKS-порта с таймаутом **30 с**
-(listener поднимается только после установки WebRTC-сессии; olcbox ждёт 60 с). stdout
-дренируется и форвардится в logcat на уровне **WARN** (префикс `OLC:`).
+credentials не логируются. Readiness — TCP-probe локального SOCKS-порта с таймаутом **60 с**
+(listener поднимается только после установки WebRTC-сессии; olcbox ждёт те же 60 с).
+Достаточно, чтобы ответил **хотя бы один** listener: при нескольких комнатах та, что не
+вошла за 60 с, только пишется в лог, а сессия живёт на остальных (проверка «ни одна не
+поднялась» — единственный фатальный исход). stdout дренируется и форвардится в logcat на
+уровне **WARN** (префикс `OLC:`).
 
 **CA-стор не нужен.** В отличие от TrustTunnel, olcrtc — Go: crypto/x509 на Android сам
 читает системный стор `/system/etc/security/cacerts`, а резолвер carrier-хостов направлен
@@ -106,8 +112,11 @@ olcbox эмитит поля без экранирования; наш коде�
 
 `olcAuth`, `olcTransport`, `olcRoom`, `olcKey`, `olcToken` (wbstream account token),
 `olcDns` (host:port, default 8.8.8.8:53), `olcVp8Fps`/`olcVp8Batch`,
-`olcSeiFps`/`olcSeiBatch`/`olcSeiFrag`/`olcSeiAckMs` (Int?). `server`/`serverPort` —
-display-only. Существующие поля НЕ переименованы; `duplicateIdentity()` включает новые (copy).
+`olcSeiFps`/`olcSeiBatch`/`olcSeiFrag`/`olcSeiAckMs` (Int?). `olcRoom` — endpoint: одна
+комната, несколько через запятую/перевод строки (`OlcOptions.rooms`; пустые и дубли
+отбрасываются, больше `OlcOptions.MAX_ROOMS` = 8 — игнорируются). `server`/`serverPort` —
+display-only: идентичность первой комнаты (host room-URL или её id). Существующие поля НЕ
+переименованы; `duplicateIdentity()` включает новые (copy).
 
 ## 6. YAML-конфиг (`OlcConfig.render`)
 
@@ -121,12 +130,16 @@ display-only. Существующие поля НЕ переименованы;
 
 `RealPingWorkerService.startRealPing` для OLCRTC делегирует в `OlcTestSupport.measureDelay`
 (изолированный capture + короткоживущий companion, как у TT). `startTcping` для OLCRTC
-возвращает -1: прямого адреса у комнаты нет.
+возвращает -1: прямого адреса у комнаты нет. При нескольких комнатах нативный замер идёт
+первым outbound'ом конфига (`core.Dial` → `outbounds[0]`), то есть через первую комнату;
+companion при этом поднимает только те listener'ы, что успели появиться (§2).
 
 ## 8. Валидация
 
 JVM-тесты (JUnit Jupiter): `OlcFmtTest` (векторы из docs/uri.md + roundtrip + reject-ветки +
 percent-кодек), `OlcConfigTest` (YAML), `OlcRuntimeTest` (staging/capture), `OlcOutboundTest`,
+`OlcRoomsTest` (список комнат: разбор, дедуп, cap, копии профиля, display-идентичность),
+`PolicyGroupMemberEndpointTest` (член группы/цепочки: комната+ключ вместо `server`),
 `CoreConfigManagerTcpOnlyGateTest` (гейт UDP-workaround: NAIVE+OLCRTC, TT исключён).
 
 Сценарии жизненного цикла сервиса (start/stop/reload/handover в VPN/proxy-only/root) и
@@ -173,3 +186,78 @@ upstream magefile для android-таргетов (linkname-шимы pion). Ис
 Плагин-APK: `plugin-olcrtc/` (com.android.application, Java-провайдер `NativePluginProvider`,
 SagerNet-контракт); собирается тем же gradlew:
 `gradlew.bat -p ..\plugin-olcrtc assembleDebug`.
+
+## 10. Агрегация нескольких комнат
+
+Бюджет SFU считается на трек/участника, а не на IP и не на комнату: один туннель
+Telemost держит ~20-25 КБ/с (замеры в `server-olcrtc/docs/settings.ru.md`),
+`fps`/`max_frame_size` его не поднимают. Зато бюджеты складываются: два сервера в
+двух разных комнатах, по одному клиенту, одновременные загрузки по 1 МБ дали
+21.7 и 22.2 КБ/с, сумма 43.9 КБ/с против 23 КБ/с у одного туннеля.
+
+Включение — в одном профиле, без групп и подписок: поле **Room ID / URL** принимает
+несколько комнат через запятую (`111, 222`), ключ и настройки транспорта общие.
+
+Как это устроено:
+
+* `CoreConfigContextBuilder.resolveOutbound` для `EConfigType.OLCRTC` разворачивает профиль
+  в один `ProfileEntry` на комнату (`OlcOptions.roomProfiles`) и ставит типу плана
+  `CoreResolvedType.BALANCED`; одна комната остаётся обычным `NORMAL` (один socks-outbound).
+* `CoreConfigManager.handleBalancedResolvedOutbound` строит по outbound'у на комнату
+  (`OlcOutbound` → `OlcRuntime.register` → свой порт) и balancer со стратегией `roundRobin`
+  и общим для них selector'ом; tag профиля (`proxy`) переписывается на tag balancer'а
+  (`balancer-main`) в routing-правилах и в DNS, как у `POLICYGROUP`. Это тот же код, что
+  и для групп: тип плана выбирает только источник стратегии (группа — из
+  `policyGroupType`, комнаты — всегда `roundRobin`: цель комнат - сложить их полосы, а не
+  выбрать самую быструю).
+* `OlcCompanion` поднимает по процессу на endpoint; готовность — по первому поднявшемуся
+  listener'у (§2), так что одна комната, не вошедшая в конференцию, не валит сессию.
+  Observability у `roundRobin` та же, что у группы: `fallbackTag` + observatory по
+  `PREF_DELAY_TEST_URL`, исключают комнату, до которой проба не доходит. Интервал проб
+  для комнат — свой, 30 с (`CoreConfigManager.BALANCED_OBSERVATORY_PROBE_INTERVAL`), а не
+  общий групповой: ядро стартует **до** того, как комнаты подняли SOCKS-порт, поэтому
+  первая проба у всех падает (`connection refused`) и до следующего тика Xray держит их
+  вне ротации, отдавая весь трафик `fallbackTag` — первой комнате. С интервалом группы
+  (3 мин) это давало минуты однокомнатного трафика и `ERR_NAME_NOT_RESOLVED` во всех
+  приложениях, пока проба не пройдёт; с 30 с окно сокращается до ~30 с после коннекта
+  (замер на телефоне: `dead` в 17:36:24 → `alive` в 17:36:55).
+
+Ограничения, которые надо помнить:
+
+* одно TCP-соединение не ускоряется - оно целиком уходит в один outbound;
+* в группе или цепочке OLCRTC-профиль участвует одной комнатой (первой): член группы -
+  это один outbound, а балансировка живёт только на выбранном/маршрутизируемом профиле;
+* при одновременном старте двух комнат один join может получить
+  `handshake: timeout` и уйти в переподключение (супервизор перезапускает
+  процесс); в замерах помогал запуск с паузой 3-5 с;
+* две комнаты - это два join'а, два KCP и два SOCKS-порта: CPU и батарея растут
+  линейно, время готовности определяется самым быстрым join'ом (остальные догоняют);
+* real-ping показывает задержку первой комнаты (§7);
+* первые ~30 с после «Подключено» трафик идёт только через `fallbackTag` (первую комнату):
+  ядро уже работает, а проба ещё не подтвердила остальные. Если первая комната в этот
+  момент не поднялась, приложения получат ошибку до первой успешной пробы; лечится
+  переносом старта ядра за готовность listener'ов — это правка жизненного цикла сервиса
+  (старт ядра сейчас синхронный), отдельная задача.
+
+Профили в группе (`POLICYGROUP`) остаются рабочим вариантом, когда комнаты должны быть
+отдельными профилями (разные ключи/провайдеры/транспорты). Для этого и был ослаблен гейт
+`profileReachesOutbound`: раньше член группы/цепочки обязан был иметь `server` = IP или
+URL, а у OLCRTC там id комнаты, поэтому профили молча выпадали. Теперь для `EConfigType.OLCRTC`
+проверяются комнаты и ключ, для остальных транспортов проверка прежняя, `CSQTT` по-прежнему
+исключён (`admitsAsOutboundMember`). Покрыто `PolicyGroupMemberEndpointTest`.
+
+### Клиентская опция `separate_control_track`
+
+Приложение её **не** выставляет: `vp8:` содержит только `fps`/`batch_size`. Причины:
+
+* поле есть только в пропатченном клиенте (`../olcrtc`), а `plugin-olcrtc/src/main/jniLibs`
+  собираются локально (`*.so` в `.gitignore`), поэтому любой старый бинарник плагина падает
+  на разборе YAML (`field separate_control_track not found in type config.VP8`) — профиль
+  OLCRTC вообще не стартует;
+* на стендовой проверке (эмулятор x86_64) data-plane не прошёл ни с опцией, ни без неё
+  (сервер: `accept` есть, `traffic: … in=0 out=0`, отключение пира по liveness через ~3 мин;
+  клиент: `WriteSample blocked` на секунды), то есть выигрыш от опции не подтверждён.
+
+Включать её снова стоит только после проверки на телефоне и пересборки плагина под все ABI
+(`compile-olcrtc.ps1 -Abis arm64-v8a,armeabi-v7a,x86,x86_64`), и тогда же — отдельным
+коммитом/PR.

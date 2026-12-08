@@ -12,11 +12,15 @@ import com.v2ray.ang.dto.entities.ProfileItem
  * .updateOutboundWithGlobalSettings already disables mux for it. OlcRuntime assigns a fresh
  * local port per endpoint (one process per endpoint, no consolidation). A profile without
  * room/key cannot connect, so it stages nothing.
+ *
+ * A profile naming several rooms is expanded by CoreConfigContextBuilder into one entry per
+ * room; this builder then handles one room per call (the first one), which is all a group
+ * member or a chain hop can carry. See docs/olcrtc/DESIGN.md.
  */
 object OlcOutbound {
 
     fun build(profile: ProfileItem): OutboundBean? {
-        if (profile.olcRoom.isNullOrBlank() || profile.olcKey.isNullOrBlank()) return null
+        if (OlcOptions.room(profile).isBlank() || profile.olcKey.isNullOrBlank()) return null
 
         val localPort = OlcRuntime.register(OlcOptions.endpoint(profile, localPort = 0))
 

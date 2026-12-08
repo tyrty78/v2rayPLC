@@ -620,7 +620,7 @@
     <string name="menu_item_import_config_manually_olcrtc">Thêm [OlcRTC]</string>
     <string name="server_lab_olc_auth">Nhà cung cấp (carrier)</string>
     <string name="server_lab_olc_transport">Giao thức truyền</string>
-    <string name="server_lab_olc_room">ID / URL phòng</string>
+    <string name="server_lab_olc_room">ID / URL phòng (phân tách bằng dấu phẩy)</string>
     <string name="server_lab_olc_key">Khóa mã hóa (64 hex)</string>
     <string name="server_lab_olc_token">Mã thông báo tài khoản WB Stream</string>
     <string name="server_lab_olc_dns">Máy chủ DNS (host:port)</string>

@@ -171,6 +171,15 @@ stay derived from both: with the former fixed 4096-segment window KCP resent
 segments that were still queued for the writer, and the same 2048/30 pair
 delivered ~2 KB/s instead of ~23 KB/s.
 
+One track's ceiling is the SFU's: 2048/60 is twice as slow as 2048/30 (smaller
+samples, same per-sample overhead), and a sample above ~5 KB is dropped whole.
+That budget is per track and per participant, so it adds up: two servers in two
+different rooms, one client each, simultaneous 1 MB downloads - 21.7 and
+22.2 KB/s, 43.9 KB/s in total against 23 KB/s for a single tunnel. Several rooms
+plus client-side balancing speed up parallel flows; a single TCP connection
+stays on its own tunnel's ceiling. Start the clients of different rooms 3-5 s
+apart, otherwise one may hit `handshake: timeout`.
+
 ---
 
 ## seichannel

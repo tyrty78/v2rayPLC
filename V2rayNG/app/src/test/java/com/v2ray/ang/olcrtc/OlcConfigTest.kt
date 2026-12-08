@@ -48,6 +48,19 @@ class OlcConfigTest {
     }
 
     @Test
+    fun doesNotEmitTheSeparateControlTrack() {
+        val yaml = render(endpoint().copy(transport = "vp8channel"), "/d")
+        // The client-side split needs a plugin built from the patched olcrtc sources and its
+        // data plane did not survive a device check (DESIGN §10); the YAML keeps only the
+        // tuning keys the shipped CLI accepts.
+        assertFalse(yaml.contains("vp8:"))
+
+        val tuned = render(endpoint().copy(transport = "vp8channel", vp8Fps = 30, vp8Batch = 64), "/d")
+        assertTrue(tuned.contains("vp8:\n  fps: 30\n  batch_size: 64\n"))
+        assertFalse(tuned.contains("separate_control_track"))
+    }
+
+    @Test
     fun rendersSeiTuningOnlyForSeiTransport() {
         val yaml = render(
             endpoint().copy(transport = "seichannel", seiFps = 30, seiBatch = 64, seiFrag = 900, seiAckMs = 2000),

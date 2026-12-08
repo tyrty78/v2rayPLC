@@ -19,6 +19,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.nullIfBlank
+import com.v2ray.ang.olcrtc.OlcFmt
 import com.v2ray.ang.util.JsonUtil
 
 class ServerUiState(
@@ -251,7 +252,9 @@ class ServerUiState(
         return initialConfig.copy(
             configType = configType,
             remarks = remarks,
-            server = address,
+            // olcrtc-proxy seam: the profile list shows `server`, which carries the first room's
+            // identity for an OLCRTC profile; the editable endpoint is the room list itself.
+            server = if (isOlc) OlcFmt.displayServer(olcRoom) else address,
             serverPort = port,
             password = password,
             method = when {

@@ -624,7 +624,7 @@
     <string name="menu_item_import_config_manually_olcrtc">[OlcRTC] əlavə et</string>
     <string name="server_lab_olc_auth">Provayder (carrier)</string>
     <string name="server_lab_olc_transport">Nəqliyyat</string>
-    <string name="server_lab_olc_room">Otaq ID / URL</string>
+    <string name="server_lab_olc_room">Otaq ID / URL (vergüllə)</string>
     <string name="server_lab_olc_key">Şifrələmə açarı (64 hex)</string>
     <string name="server_lab_olc_token">WB Stream hesab tokeni</string>
     <string name="server_lab_olc_dns">DNS serveri (host:port)</string>

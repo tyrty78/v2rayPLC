@@ -63,6 +63,16 @@ class OlcFmtTest {
     }
 
     @Test
+    fun parsesRoomListAndKeepsItIntact() {
+        val config = requireNotNull(OlcFmt.parse("olcrtc://telemost?vp8channel@111,222#$key"))
+
+        // One room list, not two profiles: the list is the endpoint (docs/olcrtc/DESIGN.md §10).
+        assertEquals("111,222", config.olcRoom)
+        assertEquals("111", config.server)
+        assertEquals("111,222", requireNotNull(OlcFmt.parse("olcrtc://" + OlcFmt.toUri(config))).olcRoom)
+    }
+
+    @Test
     fun unknownPayloadKeysAreIgnored() {
         val config = requireNotNull(
             OlcFmt.parse("olcrtc://telemost?vp8channel<future-key=1&vp8-fps=25>@r#$key")

@@ -620,7 +620,7 @@
     <string name="menu_item_import_config_manually_olcrtc">添加 [OlcRTC]</string>
     <string name="server_lab_olc_auth">载体（认证提供方）</string>
     <string name="server_lab_olc_transport">传输方式</string>
-    <string name="server_lab_olc_room">房间 ID / URL</string>
+    <string name="server_lab_olc_room">房间 ID / URL（逗号分隔）</string>
     <string name="server_lab_olc_key">加密密钥（64 位十六进制）</string>
     <string name="server_lab_olc_token">WB Stream 账户令牌</string>
     <string name="server_lab_olc_dns">DNS 服务器（host:port）</string>

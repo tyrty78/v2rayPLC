@@ -9,7 +9,12 @@
 - Швы append-only: добавляем записи/ветки/поля, не переписываем существующие тела.
 - Значение `EConfigType.OLCRTC` стабильно навсегда (persisted int). Выбрано `112` —
   форк-локальный id вне диапазонов upstream (1..11) и форка (101..103, 110, 111, 900).
-- Единственное изменение существующего шва: гейт `applyNaiveUdpRouting` (naive-proxy seam)
+- Единственное переписанное тело: `handlePolicyGroupResolvedOutbound` переименован в
+  `handleBalancedResolvedOutbound` и получил параметр `strategyType` (у группы он
+  по-прежнему выводится из `policyGroupType`, у `BALANCED` фиксирован `ROUND_ROBIN`).
+  После merge upstream перенести параметр и второй вызов; тело, теги членов и balancer
+  не менять.
+- Изменение существующего шва: гейт `applyNaiveUdpRouting` (naive-proxy seam)
   расширен с `== NAIVE` на `isTcpOnlyProxyType(...)` (NAIVE || OLCRTC) — olcrtc TCP-only.
   Сам `applyNaiveUdpRouting` не переписан.
 
@@ -22,15 +27,17 @@
 | 3 | `dto/entities/ProfileItem.kt` | новые nullable-поля `olcAuth/olcTransport/olcRoom/olcKey/olcToken/olcDns/olcVp8Fps/olcVp8Batch/olcSeiFps/olcSeiBatch/olcSeiFrag/olcSeiAckMs` | +поля (gson backward-compatible) |
 | 4 | `handler/AngConfigManager.kt` | `configFmtParsers`: `AppConfig.OLCRTC to OlcFmt::parse`; `shareConfig`: ветка `EConfigType.OLCRTC -> OlcFmt.toUri(config)`; импорт OlcFmt | +запись/ветка |
 | 5 | `core/CoreOutboundBuilder.kt` | `convert`: `EConfigType.OLCRTC -> OlcOutbound.build(profileItem)`; импорт OlcOutbound | +1 ветка dispatch |
-| 6 | `core/CoreConfigManager.kt` | `getV2rayConfig`: `OlcRuntime.reset()` рядом с `TtRuntime.reset()`; гейт `applyNaiveUdpRouting` через новый internal `isTcpOnlyProxyType` (NAIVE \|\| OLCRTC); импорт OlcRuntime | +1 хук, +helper, гейт расширен |
-| 7 | `core/CoreServiceManager.kt` | `launchCore`: `OlcProcess.start(service)` перед `startLoop`; `stopCoreLoop`: `OlcProcess.stop()`; импорт OlcProcess | +2 хука |
-| 8 | `service/RealPingWorkerService.kt` | `startRealPing`: ранняя ветка `EConfigType.OLCRTC -> OlcTestSupport.measureDelay(context, guid)`; `startTcping`: ранний -1 для OLCRTC; импорт OlcTestSupport | +2 ветки |
-| 9 | `ui/mobile/main/MainActivity.kt` | `importManually`: `EConfigType.OLCRTC.value -> Intent(this, ServerOlcActivity::class.java)`; `editServer`: `EConfigType.OLCRTC -> ServerOlcActivity::class.java`; импорт | +2 ветки |
-| 10 | `ui/mobile/main/component/MainImportMenu.kt` | `ImportMenuAction.Olc(...)` | +1 запись |
-| 11 | `ui/mobile/server/ServerUiState.kt` | ctor-параметры + `var`-поля `olc*`; `toProfileItem`: `isOlc`, маппинг `olc*`; `fromProfileItem`: маппинг `olc*` | +поля/маппинг |
-| 12 | `vm/UrlSchemeViewModel.kt` | `importFromIntent` ACTION_VIEW: ветка `uri?.scheme == "tt" \|\| "olcrtc" -> source.dataString` (deep link без host) | расширение условия |
-| 13 | `AndroidManifest.xml` | `<activity android:name=".ui.mobile.server.ServerOlcActivity">`; отдельный `<intent-filter>` схемы `olcrtc` на `UrlSchemeActivity` (без host) | +1 activity, +1 filter |
-| 14 | `res/values*/strings.xml` | `menu_item_import_config_manually_olcrtc` + `server_lab_olc_*` (12 ключей) во всех 10 локалях | +ключи |
+| 6 | `core/CoreConfigManager.kt` | `getV2rayConfig`: `OlcRuntime.reset()` рядом с `TtRuntime.reset()`; гейт `applyNaiveUdpRouting` через новый internal `isTcpOnlyProxyType` (NAIVE \|\| OLCRTC); импорт OlcRuntime; `handlePolicyGroupResolvedOutbound` переименован в `handleBalancedResolvedOutbound` с параметром `strategyType` (группа отдаёт `BalancerStrategyType.from(policyGroupType)`, `BALANCED` — `ROUND_ROBIN`); catch-all balancer-правило по `isBalancerBacked(...)` вместо сравнения с `POLICYGROUP` | +1 хук, +helper, гейт расширен, handler обобщён на два источника |
+| 7 | `enums/CoreResolvedType.kt` | `BALANCED` — план «один профиль, несколько endpoint'ов» (несколько комнат OLCRTC) | +1 значение enum |
+| 8 | `core/CoreConfigContextBuilder.kt` | `resolveOutbound`: ветка `EConfigType.OLCRTC -> resolveOlcRoomEntries(...)` (разворот комнат через `OlcOptions.roomProfiles`, тип `BALANCED` при >1); `profileReachesOutbound`: для OLCRTC проверяются комнаты и ключ, а не `server`; импорт OlcOptions | +1 ветка, +1 helper, гейт уточнён |
+| 9 | `core/CoreServiceManager.kt` | `launchCore`: `OlcProcess.start(service)` перед `startLoop`; `stopCoreLoop`: `OlcProcess.stop()`; импорт OlcProcess | +2 хука |
+| 10 | `service/RealPingWorkerService.kt` | `startRealPing`: ранняя ветка `EConfigType.OLCRTC -> OlcTestSupport.measureDelay(context, guid)`; `startTcping`: ранний -1 для OLCRTC; импорт OlcTestSupport | +2 ветки |
+| 11 | `ui/mobile/main/MainActivity.kt` | `importManually`: `EConfigType.OLCRTC.value -> Intent(this, ServerOlcActivity::class.java)`; `editServer`: `EConfigType.OLCRTC -> ServerOlcActivity::class.java`; импорт | +2 ветки |
+| 12 | `ui/mobile/main/component/MainImportMenu.kt` | `ImportMenuAction.Olc(...)` | +1 запись |
+| 13 | `ui/mobile/server/ServerUiState.kt` | ctor-параметры + `var`-поля `olc*`; `toProfileItem`: `isOlc`, маппинг `olc*`, `server = if (isOlc) OlcFmt.displayServer(olcRoom) else address`; `fromProfileItem`: маппинг `olc*`; импорт OlcFmt | +поля/маппинг |
+| 14 | `vm/UrlSchemeViewModel.kt` | `importFromIntent` ACTION_VIEW: ветка `uri?.scheme == "tt" \|\| "olcrtc" -> source.dataString` (deep link без host) | расширение условия |
+| 15 | `AndroidManifest.xml` | `<activity android:name=".ui.mobile.server.ServerOlcActivity">`; отдельный `<intent-filter>` схемы `olcrtc` на `UrlSchemeActivity` (без host) | +1 activity, +1 filter |
+| 16 | `res/values*/strings.xml` | `menu_item_import_config_manually_olcrtc` + `server_lab_olc_*` (12 ключей) во всех 10 локалях; значение `server_lab_olc_room` расширено до «(через запятую)» — список комнат в одном профиле | +ключи |
 
 ## Новые файлы (не дают конфликтов)
 - `olcrtc/OlcPlugin.kt`, `olcrtc/OlcFmt.kt`, `olcrtc/OlcOptions.kt` (включая internal
@@ -38,7 +45,8 @@
   `olcrtc/OlcProcess.kt`, `olcrtc/OlcTestSupport.kt`
 - `ui/mobile/server/ServerOlcActivity.kt`
 - `app/src/test/java/com/v2ray/ang/olcrtc/*` (`OlcFmtTest`, `OlcConfigTest`, `OlcRuntimeTest`,
-  `OlcOutboundTest`), `core/CoreConfigManagerTcpOnlyGateTest.kt`
+  `OlcOutboundTest`, `OlcRoomsTest`), `core/CoreConfigManagerTcpOnlyGateTest.kt`,
+  `core/PolicyGroupMemberEndpointTest.kt`
 - `plugin-olcrtc/` (APK-плагин), `compile-olcrtc.ps1`
 - `docs/olcrtc/DESIGN.md`, `docs/olcrtc/SEAMS.md`
 

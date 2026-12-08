@@ -35,7 +35,7 @@ class OlcCompanion private constructor(private val items: List<Running>) {
     @Volatile
     private var closed = false
 
-    /** True once every local listener accepts connections; false while still connecting. */
+    /** True once at least one local listener accepts connections; false while still connecting. */
     @Volatile
     private var ready = false
 
@@ -143,27 +143,60 @@ class OlcCompanion private constructor(private val items: List<Running>) {
         for (item in items) item.close()
     }
 
-    /** Whether every local listener is up, i.e. the tunnel can carry traffic. */
+    /** Whether a local listener is up, i.e. the tunnel can carry traffic. */
     fun isReady(): Boolean = ready
 
-    /** Blocks until every local listener accepts a connection, or throws when one never does. */
+    /**
+     * Blocks until a local listener accepts a connection, or throws when none ever does.
+     *
+     * A profile may name several rooms, and each room is its own process and port (see
+     * docs/olcrtc/DESIGN.md §10). One room that never joins must not fail the session while
+     * another one carries traffic, so a timeout is fatal only when no listener came up at all;
+     * the rooms that stay down are logged and the balancer simply does not use them.
+     */
     private fun awaitReady(endpoints: List<OlcEndpoint>) {
-        for (endpoint in endpoints) awaitReady(endpoint.localPort)
+        val deadline = System.currentTimeMillis() + READY_TIMEOUT_MS
+        val listening = LinkedHashSet<Int>()
+        while (true) {
+            if (closed) throw IllegalStateException("olcrtc companion closed before any listener became ready")
+            endpoints.mapNotNullTo(listening) { endpoint -> endpoint.localPort.takeIf { accepts(it) } }
+            if (listening.isNotEmpty()) break
+            if (System.currentTimeMillis() >= deadline) {
+                throw IllegalStateException(
+                    "olcrtc listener on port(s) ${endpoints.joinToString { it.localPort.toString() }} did not become ready"
+                )
+            }
+            Thread.sleep(READY_POLL_MS)
+        }
+        ready = true
+        // Warn, not info: the app's default log level filters INFO, and this marker is
+        // how a support log shows that the conference join finally completed.
+        LogUtil.w(AppConfig.TAG, "OLC: listener ready port(s)=${listening.joinToString()}")
+
+        // The remaining rooms keep joining; the balancer picks each one up as soon as it
+        // appears, so a room that never does only costs its own process.
+        while (listening.size < endpoints.size) {
+            if (closed) return
+            if (System.currentTimeMillis() >= deadline) {
+                LogUtil.w(
+                    AppConfig.TAG,
+                    "OLC: listener(s) still down after ${READY_TIMEOUT_MS / 1000}s port(s)=" +
+                        endpoints.filter { it.localPort !in listening }
+                            .joinToString { it.localPort.toString() }
+                )
+                return
+            }
+            Thread.sleep(READY_POLL_MS)
+            endpoints.mapNotNullTo(listening) { endpoint -> endpoint.localPort.takeIf { accepts(it) } }
+        }
     }
 
-    /** Blocks until the local SOCKS listener accepts a connection, or throws on timeout. */
-    private fun awaitReady(port: Int) {
-        val deadline = System.currentTimeMillis() + READY_TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            if (closed) throw IllegalStateException("olcrtc companion closed before port $port became ready")
-            try {
-                Socket().use { it.connect(InetSocketAddress(AppConfig.LOOPBACK, port), 500) }
-                return
-            } catch (e: Exception) {
-                Thread.sleep(READY_POLL_MS)
-            }
-        }
-        throw IllegalStateException("olcrtc listener on port $port did not become ready")
+    /** True when the local SOCKS listener accepts a connection. */
+    private fun accepts(port: Int): Boolean = try {
+        Socket().use { it.connect(InetSocketAddress(AppConfig.LOOPBACK, port), 500) }
+        true
+    } catch (_: Exception) {
+        false
     }
 
     /** Wait for readiness off the caller's thread; report a timeout once unless already closed. */
@@ -171,10 +204,6 @@ class OlcCompanion private constructor(private val items: List<Running>) {
         val thread = Thread {
             try {
                 awaitReady(endpoints)
-                ready = true
-                // Warn, not info: the app's default log level filters INFO, and this marker is
-                // how a support log shows that the conference join finally completed.
-                LogUtil.w(AppConfig.TAG, "OLC: listener ready port(s)=${endpoints.joinToString { it.localPort.toString() }}")
             } catch (e: Exception) {
                 // A companion stopped by the service (stop, reload, another profile) must not
                 // report a failure for a session the user has already abandoned.
@@ -197,7 +226,7 @@ class OlcCompanion private constructor(private val items: List<Running>) {
         private const val STABLE_UPTIME_MS = 60_000L
 
         /**
-         * Start one process per endpoint and wait until every listener accepts connections.
+         * Start one process per endpoint and wait until a listener accepts connections.
          * Blocks for up to [READY_TIMEOUT_MS]; call it only on a background dispatcher.
          * On any failure the partial set is torn down and the error rethrown.
          */
@@ -206,7 +235,6 @@ class OlcCompanion private constructor(private val items: List<Running>) {
             val companion = launch(context, endpoints)
             try {
                 companion.awaitReady(endpoints)
-                companion.ready = true
                 LogUtil.i(AppConfig.TAG, "OlcCompanion: started ${endpoints.size} process(es)")
                 return companion
             } catch (e: Exception) {
@@ -219,8 +247,8 @@ class OlcCompanion private constructor(private val items: List<Running>) {
         /**
          * Start one process per endpoint and report readiness from a background thread, so the
          * caller (the service start path) never blocks on a conference join. Process launch
-         * failures still throw synchronously; a listener that never comes up within
-         * [READY_TIMEOUT_MS] is reported to [onTimeout] instead.
+         * failures still throw synchronously; no listener up within [READY_TIMEOUT_MS] is
+         * reported to [onTimeout] instead.
          */
         fun startAsync(
             context: Context,
@@ -291,9 +319,10 @@ object OlcProcess {
     }
 
     /**
-     * True when no olcrtc client is staged or every staged listener is up. The failover monitor
-     * uses it to stop judging a tunnel that is still connecting: a conference join takes tens of
-     * seconds, and probing meanwhile would rotate away from a profile that is about to come up.
+     * True when no olcrtc client is staged or a staged listener is already up. The failover
+     * monitor uses it to stop judging a tunnel that is still connecting: a conference join takes
+     * tens of seconds, and probing meanwhile would rotate away from a profile that is about to
+     * come up. With several rooms it reports ready as soon as one room carries traffic.
      */
     @Synchronized
     fun isReady(): Boolean = current?.isReady() != false

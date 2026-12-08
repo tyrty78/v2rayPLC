@@ -31,6 +31,16 @@ object CoreConfigManager {
     private var initConfigCache: String? = null
     private var initConfigCacheWithTun: String? = null
 
+    /**
+     * Probe interval for the balancer of a multi-room olcrtc profile.
+     *
+     * The rooms join their carriers after the core is already running, so the observatory's
+     * first probe fails for every room and Xray keeps it out of the rotation until the next
+     * tick ([com.v2ray.ang.AppConfig.OBSERVATORY_LEAST_PING_INTERVAL], 3 minutes by default).
+     * Re-probing on the room-join scale keeps that single-room window to about half a minute.
+     */
+    internal const val BALANCED_OBSERVATORY_PROBE_INTERVAL = "30s"
+
     //region get config function
 
     /**
@@ -216,7 +226,8 @@ object CoreConfigManager {
             )
         }
 
-        // User routing rules (policyGroupBalancerTags rewrites TAG_PROXY→balancer when main is POLICYGROUP).
+        // User routing rules (balancerTags rewrites the profile tag to its balancer tag when the
+        // target is a policy group or a multi-room olcrtc profile).
         configureRouting(configContext, v2rayConfig, policyGroupBalancerTags)
         configureFakeDns(v2rayConfig)
         configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
@@ -233,7 +244,7 @@ object CoreConfigManager {
 
         // (added by getDns / getCustomLocalDns) to use the balancer, then add
         // the catch-all balancer rule.
-        if (primaryResolvedOutbound.resolvedType == CoreResolvedType.POLICYGROUP) {
+        if (isBalancerBacked(primaryResolvedOutbound.resolvedType)) {
             if (v2rayConfig.routing.domainStrategy == "IPIfNonMatch") {
                 v2rayConfig.routing.rules.add(
                     V2rayConfig.RoutingBean.RulesBean(
@@ -290,13 +301,33 @@ object CoreConfigManager {
                 v2rayConfig = v2rayConfig,
             )
 
-            CoreResolvedType.POLICYGROUP -> handlePolicyGroupResolvedOutbound(
+            CoreResolvedType.POLICYGROUP -> handleBalancedResolvedOutbound(
                 resolvedOutbound = resolvedOutbound,
                 prepend = prepend,
                 existingTags = existingTags,
                 v2rayConfig = v2rayConfig,
                 policyGroupBalancerTags = policyGroupBalancerTags,
                 balancerStrategies = balancerStrategies,
+                strategyType = BalancerStrategyType.from(resolvedOutbound.entry.profile.policyGroupType),
+            )
+
+            CoreResolvedType.BALANCED -> handleBalancedResolvedOutbound(
+                resolvedOutbound = resolvedOutbound,
+                prepend = prepend,
+                existingTags = existingTags,
+                v2rayConfig = v2rayConfig,
+                policyGroupBalancerTags = policyGroupBalancerTags,
+                balancerStrategies = balancerStrategies,
+                // Several rooms of one profile are interchangeable tunnels feeding one server:
+                // the point is to add their bandwidth up, so new connections rotate instead of
+                // all following the lowest-ping room. The observatory still drops a room it
+                // cannot reach (the fallback tag is what makes Xray exclude dead candidates).
+                strategyType = BalancerStrategyType.ROUND_ROBIN,
+                // The core starts before the rooms finish joining, so the first probe fails for
+                // every room and Xray keeps them out of the rotation until the next probe. The
+                // default policy-group interval would leave one room carrying everything for
+                // minutes, so the multi-room balancer re-probes on the shorter room-join scale.
+                observatoryProbeInterval = BALANCED_OBSERVATORY_PROBE_INTERVAL,
             )
         }
     }
@@ -386,21 +417,29 @@ object CoreConfigManager {
     }
 
     /**
-     * Build and insert a policy-group entry and its balancer metadata.
+     * Build and insert one balancer-backed entry: a member outbound per endpoint plus the
+     * balancer that spreads traffic across them.
+     *
+     * Used by a policy group (members are other profiles) and by a multi-room olcrtc profile
+     * (members are the rooms of one profile, see docs/olcrtc/DESIGN.md §10). Both address the
+     * entry by its own tag, so routing keeps working through [policyGroupBalancerTags]: a rule
+     * or the main outbound tag is rewritten to the balancer tag.
      */
-    private fun handlePolicyGroupResolvedOutbound(
+    private fun handleBalancedResolvedOutbound(
         resolvedOutbound: CoreConfigContext.ResolvedOutbound,
         prepend: Boolean,
         existingTags: MutableSet<String>,
         v2rayConfig: V2rayConfig,
         policyGroupBalancerTags: MutableMap<String, String>,
         balancerStrategies: MutableList<BalancerStrategy>,
+        strategyType: BalancerStrategyType,
+        observatoryProbeInterval: String? = null,
     ) {
         val memberPairs = resolvedOutbound.resolvedEntries.mapNotNull {
             convertProfile2Outbound(it)?.let { ob -> ob to it.profile }
         }
         if (memberPairs.isEmpty()) {
-            LogUtil.w(AppConfig.TAG, "POLICYGROUP resolved outbound '${resolvedOutbound.tag}' has no valid member outbounds, skipping")
+            LogUtil.w(AppConfig.TAG, "${resolvedOutbound.resolvedType} resolved outbound '${resolvedOutbound.tag}' has no valid member outbounds, skipping")
             return
         }
 
@@ -419,7 +458,7 @@ object CoreConfigManager {
         if (membersToAdd.isEmpty()) {
             LogUtil.w(
                 AppConfig.TAG,
-                "POLICYGROUP resolved outbound '${resolvedOutbound.tag}' produced no unique member tags, skipping"
+                "${resolvedOutbound.resolvedType} resolved outbound '${resolvedOutbound.tag}' produced no unique member tags, skipping"
             )
             return
         }
@@ -435,13 +474,13 @@ object CoreConfigManager {
         } else {
             "${AppConfig.TAG_BALANCER_PRE}-${resolvedOutbound.tag}"
         }
-        val strategyType = BalancerStrategyType.from(resolvedOutbound.entry.profile.policyGroupType)
         val fallbackTag = resolvePolicyGroupFallbackTag(strategyType, resolvedOutbound.entry.profile, membersToAdd.first().tag)
         val strategy = buildBalancerStrategy(
             strategyType = strategyType,
             selector = listOf(memberTagPrefix),
             balancerTag = balancerTag,
             fallbackTag = fallbackTag,
+            observatoryProbeInterval = observatoryProbeInterval,
         )
         val existingBalancers = v2rayConfig.routing.balancers?.toMutableList() ?: mutableListOf()
         if (existingBalancers.none { it.tag == balancerTag }) {
@@ -451,6 +490,10 @@ object CoreConfigManager {
         balancerStrategies.add(strategy)
         policyGroupBalancerTags[resolvedOutbound.tag] = balancerTag
     }
+
+    /** True when the entry is built as a balancer with one member outbound per endpoint. */
+    private fun isBalancerBacked(resolvedType: CoreResolvedType): Boolean =
+        resolvedType == CoreResolvedType.POLICYGROUP || resolvedType == CoreResolvedType.BALANCED
 
     internal fun resolvePolicyGroupFallbackTag(
         strategyType: BalancerStrategyType,
@@ -1405,6 +1448,7 @@ object CoreConfigManager {
         selector: List<String>,
         balancerTag: String = AppConfig.TAG_BALANCER,
         fallbackTag: String? = null,
+        observatoryProbeInterval: String? = null,
     ): BalancerStrategy {
         val probeUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_DELAY_TEST_URL) ?: AppConfig.DELAY_TEST_URL
         val leastPingInterval = decodeObservatoryDuration(AppConfig.PREF_OBSERVATORY_LEAST_PING_INTERVAL, AppConfig.OBSERVATORY_LEAST_PING_INTERVAL)
@@ -1422,7 +1466,7 @@ object CoreConfigManager {
             V2rayConfig.ObservatoryObject(
                 subjectSelector = selector,
                 probeUrl = probeUrl,
-                probeInterval = leastPingInterval,
+                probeInterval = observatoryProbeInterval ?: leastPingInterval,
                 enableConcurrency = true
             )
         } else null

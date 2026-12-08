@@ -94,8 +94,7 @@ object OlcFmt : FmtBase() {
         config.olcTransport = transport
         config.olcRoom = room
         config.olcKey = key
-        // Display / list identity only: the room URL host when parseable, else the raw room id.
-        config.server = roomHost(room) ?: room
+        config.server = displayServer(room)
         config.serverPort = "443"
         return config
     }
@@ -120,6 +119,17 @@ object OlcFmt : FmtBase() {
                 append('$').append(encodeField(it))
             }
         }
+    }
+
+    /**
+     * Display identity of a room list for `server` (the profile list shows it): the first
+     * room's URL host when parseable, else its raw room id.
+     *
+     * Only identity — the endpoint is [ProfileItem.olcRoom], which may list several rooms.
+     */
+    fun displayServer(room: String?): String? {
+        val firstRoom = OlcOptions.rooms(room).firstOrNull() ?: return null
+        return roomHost(firstRoom) ?: firstRoom
     }
 
     /** Host of an http(s) room URL, or null when the room id is not a URL. */

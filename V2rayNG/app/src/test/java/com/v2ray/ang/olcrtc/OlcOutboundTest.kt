@@ -49,6 +49,18 @@ class OlcOutboundTest {
     }
 
     @Test
+    fun aRoomListStagesOnlyItsFirstRoomForOneOutbound() {
+        // Several rooms are expanded by CoreConfigContextBuilder into one entry per room; a
+        // single builder call (group member, chain hop) takes the first room only.
+        val outbound = requireNotNull(OlcOutbound.build(profile().apply { olcRoom = "111, 222" }))
+
+        val staged = OlcRuntime.snapshot()
+        assertEquals(1, staged.size)
+        assertEquals("111", staged[0].room)
+        assertEquals(outbound.settings?.port, staged[0].localPort)
+    }
+
+    @Test
     fun transportDefaultsApplyWhenUnset() {
         val outbound = requireNotNull(OlcOutbound.build(profile().apply { olcTransport = null }))
         val port = outbound.settings?.port as Int

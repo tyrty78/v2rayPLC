@@ -223,6 +223,45 @@ sample may be.
 window makes KCP resend segments that are still queued for the writer, which
 collapses the tunnel to a few KB/s.
 
+The ceiling of one track is the SFU's, not the code's: raising the frame rate
+does not help (2048/60 is twice as slow as 2048/30, because the samples get
+smaller while the per-sample overhead stays), and the SFU drops any sample above
+~5 KB whole.
+
+That budget is per track and per participant. Measured: two servers in two
+different rooms, one client per room, simultaneous 1 MB downloads gave 21.7 and
+22.2 KB/s, 43.9 KB/s in total against 23 KB/s for a single tunnel. Hence the
+working recipe: several rooms plus balancing on the client. Parallel flows speed
+up (browser, updates, several downloads); a single TCP connection stays on its
+own tunnel's ceiling.
+
+A second room is a second unit with the same key and a different `room.id`:
+
+```sh
+cp /usr/local/etc/olcrtc/server-tml.yaml /usr/local/etc/olcrtc/server-tml2.yaml
+# change room.id in the new file to the second room
+sed 's|server-tml.yaml|server-tml2.yaml|; s|OLC RTC Server|OLC RTC Server (room 2)|' \
+  /etc/systemd/system/olcrtc.service > /etc/systemd/system/olcrtc-tml2.service
+systemctl daemon-reload && systemctl enable --now olcrtc-tml2
+```
+
+Do not leave two units pointing at the same config: two processes in one room
+publish the same track, and the client then fails to latch now and then
+(`accepted=0`, `handshake: timeout`). Check that each room has exactly one
+instance:
+
+```sh
+for p in $(pgrep -x olcrtc); do echo "$p $(cat /proc/$p/cgroup)"; done
+```
+
+On the client side both rooms go into **one** profile: the room field takes a
+comma-separated list (`111, 222`) and the key stays shared. The app starts one
+olcrtc client process per room and balances the traffic across them, so no
+policy group is needed. A room that never joins does not fail the session: the
+tunnel keeps running on the rooms that did. Starting the clients 3-5 s apart
+still helps — joining both at once can leave one with `handshake: timeout` and a
+reconnect loop.
+
 ## 9. Running several clients
 
 One server serves many clients in the same room; each client is tracked by its

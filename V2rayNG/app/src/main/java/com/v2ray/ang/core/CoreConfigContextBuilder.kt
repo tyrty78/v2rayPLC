@@ -4,13 +4,14 @@ import android.content.Context
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.entities.ProfileEntry
+import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.CoreResolvedType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
-import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.olcrtc.OlcOptions
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
@@ -80,6 +81,16 @@ object CoreConfigContextBuilder {
                 Pair(chainEntries, type)
             }
 
+            // olcrtc-proxy seam: a profile carries its endpoints in the room list, not in
+            // subscription neighbours, so it resolves on its own. Several rooms become several
+            // outbounds behind one balancer ([CoreResolvedType.BALANCED]); one room stays a
+            // plain single outbound.
+            EConfigType.OLCRTC -> {
+                val roomEntries = resolveOlcRoomEntries(entry)
+                val type = if (roomEntries.size <= 1) CoreResolvedType.NORMAL else CoreResolvedType.BALANCED
+                Pair(roomEntries, type)
+            }
+
             else -> {
                 val chainEntries = resolveProxyChainEntriesFromGroup(entry)
                 val type = if (chainEntries.size <= 1) CoreResolvedType.NORMAL else CoreResolvedType.PROXYCHAIN
@@ -143,6 +154,27 @@ object CoreConfigContextBuilder {
         return resolvedOutbounds
     }
 
+    /**
+     * Expand an OLCRTC profile into one entry per carrier room.
+     *
+     * Every room becomes its own endpoint, so one profile can balance traffic across several
+     * tunnels (see docs/olcrtc/DESIGN.md §10). A profile without a key cannot build any
+     * endpoint and stays as it is, so the build-side refusal stays in one place. Returns the
+     * entry unchanged for a single room, which keeps the ordinary one-outbound path.
+     */
+    private fun resolveOlcRoomEntries(entry: ProfileEntry): List<ProfileEntry> {
+        if (entry.profile.olcKey.isNullOrBlank()) return listOf(entry)
+        val rooms = OlcOptions.rooms(entry.profile)
+        if (rooms.size > OlcOptions.MAX_ROOMS) {
+            LogUtil.w(
+                AppConfig.TAG,
+                "OLCRTC profile '${entry.profile.remarks}' lists ${rooms.size} rooms; " +
+                    "using the first ${OlcOptions.MAX_ROOMS}"
+            )
+        }
+        return OlcOptions.roomProfiles(entry.profile).map { ProfileEntry(entry.guid, it) }
+    }
+
     private fun resolvePolicyGroupEntries(entry: ProfileEntry): List<ProfileEntry> {
         try {
             val serverList = MmkvManager.decodeAllServerList()
@@ -169,14 +201,32 @@ object CoreConfigContextBuilder {
                         }
                     }
                 }
-                .filter { it.profile.server.isNotNullEmpty() }
-                .filter { Utils.isPureIpAddress(it.profile.server!!) || Utils.isValidUrl(it.profile.server!!) }
+                .filter { profileReachesOutbound(it.profile) }
                 .filter { !it.profile.configType.isComplexType() && admitsAsOutboundMember(it) }
                 .toList()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to resolve policy group profiles for '${entry.profile.remarks}'", e)
             return listOf(entry)
         }
+    }
+
+    /**
+     * True when the profile names something [CoreOutboundBuilder] can turn into an outbound.
+     *
+     * Most transports need a dialable server (an IP or a URL). An OLCRTC profile keeps the
+     * conference room list in `olcRoom`; its `server` field is the first room for display only,
+     * and a profile added by hand may leave it empty. Its outbound dials the local SOCKS hop
+     * that [com.v2ray.ang.olcrtc.OlcOutbound] registers, so a room plus a key is what
+     * qualifies. Without this branch a group or chain silently drops every OLCRTC member - the
+     * room id is neither an IP nor a URL.
+     */
+    internal fun profileReachesOutbound(profile: ProfileItem): Boolean {
+        if (profile.configType == EConfigType.OLCRTC) {
+            return !profile.olcKey.isNullOrBlank() && OlcOptions.rooms(profile).isNotEmpty()
+        }
+        val server = profile.server
+        if (server.isNullOrBlank()) return false
+        return Utils.isPureIpAddress(server) || Utils.isValidUrl(server)
     }
 
     /**
@@ -207,8 +257,7 @@ object CoreConfigContextBuilder {
             return chainRemarks
                 .asSequence()
                 .mapNotNull { remark -> SettingsManager.getProfileEntryViaRemarks(remark) }
-                .filter { it.profile.server.isNotNullEmpty() }
-                .filter { Utils.isPureIpAddress(it.profile.server!!) || Utils.isValidUrl(it.profile.server!!) }
+                .filter { profileReachesOutbound(it.profile) }
                 .filter { !it.profile.configType.isComplexType() && admitsAsOutboundMember(it) }
                 .toList()
                 .reversed()
