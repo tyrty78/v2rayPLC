@@ -644,6 +644,7 @@
     <string name="menu_item_import_config_manually_csqtt">إضافة [CSQTT]</string>
     <string name="server_lab_csqtt_peer">نظير الخادم (العنوان:المنفذ)</string>
     <string name="server_lab_csqtt_vk_hashes">تجزئات مكالمات VK (مفصولة بفواصل)</string>
+    <string name="server_lab_csqtt_vk_session">جلسة VK (ملفات تعريف الارتباط أو الرمز)</string>
     <string name="server_lab_csqtt_password">كلمة مرور النفق</string>
     <string name="server_lab_csqtt_turn">خادم TURN (اختياري)</string>
     <string name="server_lab_csqtt_turn_port">منفذ TURN (اختياري)</string>

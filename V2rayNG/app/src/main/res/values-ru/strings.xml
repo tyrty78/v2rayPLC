@@ -135,6 +135,7 @@
     <string name="menu_item_import_config_manually_csqtt">Добавить CSQTT</string>
     <string name="server_lab_csqtt_peer">Пир сервера (адрес:порт)</string>
     <string name="server_lab_csqtt_vk_hashes">Хеши звонков VK (через запятую)</string>
+    <string name="server_lab_csqtt_vk_session">VK-сессия (cookies или токен)</string>
     <string name="server_lab_csqtt_password">Пароль туннеля</string>
     <string name="server_lab_csqtt_turn">TURN-сервер (необязательно)</string>
     <string name="server_lab_csqtt_turn_port">Порт TURN (необязательно)</string>

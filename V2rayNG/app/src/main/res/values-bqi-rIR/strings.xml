@@ -636,6 +636,7 @@
     <string name="menu_item_import_config_manually_csqtt">افزودن [CSQTT]</string>
     <string name="server_lab_csqtt_peer">همتای سرور (نشانی:پورت)</string>
     <string name="server_lab_csqtt_vk_hashes">هش‌های تماس VK (جدا شده با کاما)</string>
+    <string name="server_lab_csqtt_vk_session">نشست VK (کوکی یا توکن)</string>
     <string name="server_lab_csqtt_password">رمز تونل</string>
     <string name="server_lab_csqtt_turn">سرور TURN (اختیاری)</string>
     <string name="server_lab_csqtt_turn_port">پورت TURN (اختیاری)</string>

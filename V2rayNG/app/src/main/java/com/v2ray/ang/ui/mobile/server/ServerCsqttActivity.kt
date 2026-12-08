@@ -60,6 +60,13 @@ class ServerCsqttActivity : BaseServerActivity() {
             maxLines = 3
         )
         FormTextField(
+            stringResource(R.string.server_lab_csqtt_vk_session),
+            state.csqttVkSession,
+            { state.csqttVkSession = it },
+            placeholder = "vk1.a.…",
+            maxLines = 3
+        )
+        FormTextField(
             stringResource(R.string.server_lab_csqtt_password),
             state.csqttPassword,
             { state.csqttPassword = it }

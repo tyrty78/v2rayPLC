@@ -638,6 +638,7 @@
     <string name="menu_item_import_config_manually_csqtt">Əlavə et [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Server peer (ünvan:port)</string>
     <string name="server_lab_csqtt_vk_hashes">VK zəng hashləri (vergüllə)</string>
+    <string name="server_lab_csqtt_vk_session">VK sessiyası (kuki və ya token)</string>
     <string name="server_lab_csqtt_password">Tunel parolu</string>
     <string name="server_lab_csqtt_turn">TURN serveri (istəyə bağlı)</string>
     <string name="server_lab_csqtt_turn_port">TURN portu (istəyə bağlı)</string>

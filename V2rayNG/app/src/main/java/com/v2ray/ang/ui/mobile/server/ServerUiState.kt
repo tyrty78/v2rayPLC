@@ -108,6 +108,7 @@ class ServerUiState(
     // csqtt-proxy seam
     csqttPeer: String = "",
     csqttVkHashes: String = "",
+    csqttVkSession: String = "",
     csqttPassword: String = "",
     csqttTurn: String = "",
     csqttTurnPort: String = "",
@@ -211,6 +212,7 @@ class ServerUiState(
     // csqtt-proxy seam
     var csqttPeer by mutableStateOf(csqttPeer)
     var csqttVkHashes by mutableStateOf(csqttVkHashes)
+    var csqttVkSession by mutableStateOf(csqttVkSession)
     var csqttPassword by mutableStateOf(csqttPassword)
     var csqttTurn by mutableStateOf(csqttTurn)
     var csqttTurnPort by mutableStateOf(csqttTurnPort)
@@ -346,6 +348,7 @@ class ServerUiState(
             // csqtt-proxy seam
             csqttPeer = if (isCsqtt) csqttPeer.nullIfBlank() else null,
             csqttVkHashes = if (isCsqtt) csqttVkHashes.nullIfBlank() else null,
+            csqttVkSession = if (isCsqtt) csqttVkSession.nullIfBlank() else null,
             csqttPassword = if (isCsqtt) csqttPassword.nullIfBlank() else null,
             csqttTurn = if (isCsqtt) csqttTurn.nullIfBlank() else null,
             csqttTurnPort = if (isCsqtt) csqttTurnPort.nullIfBlank() else null,
@@ -452,6 +455,7 @@ class ServerUiState(
                 // csqtt-proxy seam
                 csqttPeer = initialConfig.csqttPeer ?: "",
                 csqttVkHashes = initialConfig.csqttVkHashes ?: "",
+                csqttVkSession = initialConfig.csqttVkSession ?: "",
                 csqttPassword = initialConfig.csqttPassword ?: "",
                 csqttTurn = initialConfig.csqttTurn ?: "",
                 csqttTurnPort = initialConfig.csqttTurnPort ?: "",

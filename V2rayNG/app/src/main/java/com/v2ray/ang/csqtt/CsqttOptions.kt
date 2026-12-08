@@ -12,6 +12,10 @@ data class CsqttEndpoint(
     val peer: String,
     val vkHashes: String,
     val password: String,
+    /** VK cookies or an access token, as the profile carries it ([CsqttVkSession] resolves it). */
+    val vkSession: String? = null,
+    /** Resolved VK access token; non-null means the client runs its account (auto JS) path. */
+    val vkToken: String? = null,
     val turn: String? = null,
     val turnPort: String? = null,
     val customTurnIps: String? = null,
@@ -54,6 +58,15 @@ object CsqttOptions {
     const val DEFAULT_CAPTCHA_MODE = "auto"
     const val DEFAULT_VK_AUTH_MODE = "vkcalls"
 
+    /**
+     * Account path: the client creates its own call from [CsqttEndpoint.vkToken] and takes
+     * TURN credentials per worker from it. Required since VK disabled anonymous joins
+     * (`error_code=960 Call requires auth`), which is why it also changes the hash mode.
+     */
+    const val VK_AUTH_MODE_AUTO_JS = "auto_js"
+    const val VK_HASH_MODE_MANUAL = "manual"
+    const val VK_HASH_MODE_AUTO_JS = "auto_js"
+
     /** Abstract UDS name used to hand the TUN fd to the client (both sides controlled here). */
     const val TUN_UDS_NAME = "v2rayng_csqtt_tun"
 
@@ -62,10 +75,11 @@ object CsqttOptions {
     val OBFS_MODES = listOf("unified", "none")
     val FINGERPRINTS = listOf("chrome", "edge", "firefox", "opera", "safari")
     val CAPTCHA_MODES = listOf("auto", "rjs", "wv")
-    val VK_AUTH_MODES = listOf("vkcalls", "legacy")
+    val VK_AUTH_MODES = listOf("vkcalls", "legacy", VK_AUTH_MODE_AUTO_JS)
 
     fun peer(profile: ProfileItem): String = profile.csqttPeer.orEmpty().trim()
     fun vkHashes(profile: ProfileItem): String = profile.csqttVkHashes.orEmpty().trim()
+    fun vkSession(profile: ProfileItem): String = profile.csqttVkSession.orEmpty().trim()
     fun password(profile: ProfileItem): String = profile.csqttPassword.orEmpty()
 
     fun workers(profile: ProfileItem): Int = clampWorkers(profile.csqttWorkers)
@@ -100,14 +114,20 @@ object CsqttOptions {
     fun vkAuthMode(profile: ProfileItem): String =
         profile.csqttVkAuthMode?.takeIf { it in VK_AUTH_MODES } ?: DEFAULT_VK_AUTH_MODE
 
-    /** A profile without peer/VK-hashes/password cannot connect. */
+    /**
+     * A profile without peer/password, or without any way to reach a VK call (call hashes or
+     * an account session), cannot connect.
+     */
     fun canConnect(profile: ProfileItem): Boolean =
-        peer(profile).isNotEmpty() && vkHashes(profile).isNotEmpty() && password(profile).isNotEmpty()
+        peer(profile).isNotEmpty() && password(profile).isNotEmpty() &&
+            (vkHashes(profile).isNotEmpty() || vkSession(profile).isNotEmpty())
 
-    fun endpoint(profile: ProfileItem): CsqttEndpoint = CsqttEndpoint(
+    fun endpoint(profile: ProfileItem, vkToken: String? = null): CsqttEndpoint = CsqttEndpoint(
         peer = peer(profile),
         vkHashes = vkHashes(profile),
         password = password(profile),
+        vkSession = vkSession(profile).takeIf { it.isNotEmpty() },
+        vkToken = vkToken,
         turn = profile.csqttTurn?.takeIf { it.isNotBlank() },
         turnPort = profile.csqttTurnPort?.takeIf { it.isNotBlank() },
         customTurnIps = profile.csqttCustomTurnIps?.takeIf { it.isNotBlank() },
@@ -118,7 +138,7 @@ object CsqttOptions {
         fingerprint = fingerprint(profile),
         clientIds = clientIds(profile),
         captchaMode = captchaMode(profile),
-        vkAuthMode = vkAuthMode(profile),
+        vkAuthMode = if (vkToken != null) VK_AUTH_MODE_AUTO_JS else vkAuthMode(profile),
         generation = profile.csqttGeneration?.takeIf { it > 0 },
         salt = profile.csqttSalt?.takeIf { it.isNotBlank() },
     )
@@ -132,8 +152,14 @@ object CsqttOptions {
         add("-n"); add(e.workers.toString())
         add("--listen"); add("127.0.0.1:0")
         add("--tun-uds"); add(tunUdsName)
-        add("--vk"); add(e.vkHashes)
-        add("--vk-hash-mode"); add("manual")
+        // The account path creates its own call, so the client must not also be given guest
+        // hashes: with auto_js it takes them from the token on stdin instead (see CsqttProcess).
+        if (e.vkToken == null) {
+            add("--vk"); add(e.vkHashes)
+            add("--vk-hash-mode"); add(VK_HASH_MODE_MANUAL)
+        } else {
+            add("--vk-hash-mode"); add(VK_HASH_MODE_AUTO_JS)
+        }
         add("--fingerprint"); add(e.fingerprint)
         add("--client-ids"); add(e.clientIds)
         add("--obfs"); add(e.obfs)

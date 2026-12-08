@@ -634,6 +634,7 @@
     <string name="menu_item_import_config_manually_csqtt">Thêm [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Peer máy chủ (địa chỉ:cổng)</string>
     <string name="server_lab_csqtt_vk_hashes">Hash cuộc gọi VK (phân cách bằng dấu phẩy)</string>
+    <string name="server_lab_csqtt_vk_session">Phiên VK (cookie hoặc token)</string>
     <string name="server_lab_csqtt_password">Mật khẩu đường hầm</string>
     <string name="server_lab_csqtt_turn">Máy chủ TURN (tùy chọn)</string>
     <string name="server_lab_csqtt_turn_port">Cổng TURN (tùy chọn)</string>

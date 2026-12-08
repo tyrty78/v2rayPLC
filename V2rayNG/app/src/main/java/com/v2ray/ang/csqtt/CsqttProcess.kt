@@ -119,6 +119,9 @@ class CsqttCompanion private constructor(private val running: Running) {
             everConnected = false
             terminalFailure = null
             val p = builder.start()
+            // The account (auto JS) path needs the VK token on stdin before the client creates
+            // its call; a guest-hash profile never receives this line.
+            endpoint.vkToken?.let { writeBootstrap(p, it) }
             drain(p)
             sendTunFd(p)
             return p
@@ -225,6 +228,24 @@ class CsqttCompanion private constructor(private val running: Running) {
                     p.outputStream.flush()
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "CSQTT: stdin write failed", e)
+                }
+            }
+        }
+
+        /**
+         * Hand the VK access token to the client (`VK_JS_BOOTSTRAP:` on stdin). Written for
+         * the freshly spawned process, before [process] is published, so it cannot race the
+         * captcha replies [writeStdin] sends later. The token itself is never logged.
+         */
+        private fun writeBootstrap(p: Process, token: String) {
+            synchronized(stdinLock) {
+                try {
+                    p.outputStream.write(
+                        (CsqttVkSession.bootstrapLine(token) + "\n").toByteArray(Charsets.UTF_8)
+                    )
+                    p.outputStream.flush()
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "CSQTT: VK token handoff failed", e)
                 }
             }
         }
@@ -387,7 +408,7 @@ class CsqttCompanion private constructor(private val running: Running) {
             onTunConfig: (CsqttTunConfig) -> Unit,
         ): CsqttCompanion {
             if (!CsqttOptions.canConnect(profile)) {
-                throw IllegalStateException("CSQTT profile needs peer, VK hashes and password")
+                throw IllegalStateException("CSQTT profile needs peer, password and VK call hashes or a VK session")
             }
             val executable = CsqttPlugin.findExecutable(context)
                 ?: throw IllegalStateException("CSQTT plugin is not installed")
@@ -395,7 +416,16 @@ class CsqttCompanion private constructor(private val running: Running) {
             CsqttAutoCaptcha.onTunnelStart(context)
             CsqttManualCaptcha.onCancelAndStop = { CsqttProcess.stop() }
 
-            val endpoint = CsqttOptions.endpoint(profile)
+            // A profile that carries cookies instead of a token gets one here: the exchange is
+            // a network call, so it happens on this (already background) start path and a
+            // refusal fails the start with a readable message instead of a silent dead tunnel.
+            val vkToken = try {
+                CsqttVkSession.resolve(CsqttOptions.vkSession(profile))
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "CsqttCompanion: VK session rejected: ${e.message}")
+                throw e
+            }
+            val endpoint = CsqttOptions.endpoint(profile, vkToken = vkToken)
             val running = Running(
                 endpoint = endpoint,
                 executable = executable,

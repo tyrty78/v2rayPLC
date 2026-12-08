@@ -8,13 +8,15 @@ import com.v2ray.ang.fmt.FmtBase
 /**
  * Parses and builds csqtt deep links:
  *
- *   csqtt://<peer>?vk=<hashes>&pw=<password>&turn=<host>&port=<port>&n=<workers>&obfs=<mode>
- *           &tt=<transport>&srtp=<mode>&fp=<fingerprint>&cids=<ids>&captcha=<mode>&auth=<mode>
- *           &gen=<id>&salt=<salt>&ctips=<ips>#<remarks>
+ *   csqtt://<peer>?vk=<hashes>&session=<cookies|token>&pw=<password>&turn=<host>&port=<port>
+ *           &n=<workers>&obfs=<mode>&tt=<transport>&srtp=<mode>&fp=<fingerprint>&cids=<ids>
+ *           &captcha=<mode>&auth=<mode>&gen=<id>&salt=<salt>&ctips=<ips>#<remarks>
  *
  * peer is the csqtt server address:port. vk (VK call hashes) and pw (tunnel password) are
- * required secrets carried in the link (like olcKey). Unknown query keys are ignored for
- * forward compatibility; a missing peer/vk/pw is rejected. Fields are percent-encoded so
+ * required secrets carried in the link (like olcKey); session carries VK cookies or an
+ * access token instead of guest hashes — VK disabled anonymous joins, so a link may provide
+ * that instead of vk. Unknown query keys are ignored for forward compatibility; a missing
+ * peer/pw, and a link with neither vk nor session, is rejected. Fields are percent-encoded so
  * delimiters round-trip symmetrically; decoding accepts both encoded and raw forms.
  *
  * toUri returns everything AFTER the scheme; EConfigType.CSQTT.protocolScheme ("csqtt://")
@@ -50,13 +52,15 @@ object CsqttFmt : FmtBase() {
         }
 
         val vk = params["vk"]?.trim().orEmpty()
+        val session = params["session"]?.trim().orEmpty()
         val pw = params["pw"].orEmpty()
-        if (vk.isEmpty() || pw.isEmpty()) return null
+        if ((vk.isEmpty() && session.isEmpty()) || pw.isEmpty()) return null
 
         val config = ProfileItem.create(EConfigType.CSQTT)
         config.remarks = remarks ?: peer
         config.csqttPeer = peer
-        config.csqttVkHashes = vk
+        config.csqttVkHashes = vk.takeIf { it.isNotEmpty() }
+        config.csqttVkSession = session.takeIf { it.isNotEmpty() }
         config.csqttPassword = pw
         config.csqttTurn = params["turn"]?.takeIf { it.isNotBlank() }
         config.csqttTurnPort = params["port"]?.takeIf { it.isNotBlank() }
@@ -81,11 +85,15 @@ object CsqttFmt : FmtBase() {
 
     fun toUri(config: ProfileItem): String {
         val peer = CsqttOptions.peer(config).takeIf { it.isNotEmpty() } ?: return ""
-        val vk = CsqttOptions.vkHashes(config).takeIf { it.isNotEmpty() } ?: return ""
+        val vk = CsqttOptions.vkHashes(config)
+        val session = CsqttOptions.vkSession(config)
+        // Either guest hashes or an account session makes the endpoint addressable.
+        if (vk.isEmpty() && session.isEmpty()) return ""
         val pw = CsqttOptions.password(config).takeIf { it.isNotEmpty() } ?: return ""
 
         val params = buildList {
-            add("vk=" + encodeField(vk))
+            if (vk.isNotEmpty()) add("vk=" + encodeField(vk))
+            if (session.isNotEmpty()) add("session=" + encodeField(session))
             add("pw=" + encodeField(pw))
             config.csqttTurn?.takeIf { it.isNotBlank() }?.let { add("turn=" + encodeField(it)) }
             config.csqttTurnPort?.takeIf { it.isNotBlank() }?.let { add("port=" + encodeField(it)) }

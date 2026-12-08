@@ -125,6 +125,9 @@ data class ProfileItem(
     var csqttPeer: String? = null,
     var csqttVkHashes: String? = null,
     var csqttPassword: String? = null,
+    // csqtt-proxy seam: VK cookies (browser export) or a ready vk1.a. access token. A secret,
+    // never logged; CsqttVkSession turns it into the token the client's auto-JS path needs.
+    var csqttVkSession: String? = null,
     var csqttTurn: String? = null,
     var csqttTurnPort: String? = null,
     var csqttCustomTurnIps: String? = null,

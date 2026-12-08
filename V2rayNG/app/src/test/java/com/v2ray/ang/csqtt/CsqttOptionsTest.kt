@@ -79,4 +79,51 @@ class CsqttOptionsTest {
         assertEquals(CsqttOptions.DEFAULT_SRTP_MODE, e.srtpMode)
         assertEquals(CsqttOptions.DEFAULT_FINGERPRINT, e.fingerprint)
     }
+
+    @Test
+    fun aSessionAloneIsEnoughToConnect() {
+        // VK disabled anonymous joins, so a profile with cookies and no call hashes is valid.
+        val p = profile().apply {
+            csqttVkHashes = null
+            csqttVkSession = "vk1.a.token"
+        }
+
+        assertTrue(CsqttOptions.canConnect(p))
+        assertFalse(CsqttOptions.canConnect(profile().apply { csqttPassword = null }))
+    }
+
+    @Test
+    fun theAccountPathSwitchesTheHashModeAndDropsGuestHashes() {
+        val e = CsqttOptions.endpoint(profile(), vkToken = "vk1.a.token")
+
+        val args = CsqttOptions.buildArgs(e)
+
+        assertEquals("auto_js", args[args.indexOf("--vk-hash-mode") + 1])
+        assertEquals(CsqttOptions.VK_AUTH_MODE_AUTO_JS, e.vkAuthMode)
+        assertEquals(CsqttOptions.VK_AUTH_MODE_AUTO_JS, args[args.indexOf("--vk-auth-mode") + 1])
+        // The client takes the hashes from the token it creates a call with.
+        assertFalse(args.contains("--vk"))
+        assertFalse(args.contains("--Wabc"))
+        assertFalse(args.contains("vk1.a.token"))
+    }
+
+    @Test
+    fun aGuestProfileKeepsTheManualHashMode() {
+        val args = CsqttOptions.buildArgs(CsqttOptions.endpoint(profile()))
+
+        assertEquals("manual", args[args.indexOf("--vk-hash-mode") + 1])
+        assertEquals("-Wabc,-Wdef", args[args.indexOf("--vk") + 1])
+        assertFalse(args.contains("auto_js"))
+    }
+
+    @Test
+    fun theSessionIsCarriedWithoutBeingResolved() {
+        // endpoint() stays pure: the network exchange happens on the start path.
+        val p = profile().apply { csqttVkSession = "p=P1; remixsid=R1" }
+        val e = CsqttOptions.endpoint(p)
+
+        assertEquals("p=P1; remixsid=R1", e.vkSession)
+        assertEquals(null, e.vkToken)
+        assertEquals(CsqttOptions.DEFAULT_VK_AUTH_MODE, e.vkAuthMode)
+    }
 }

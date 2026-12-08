@@ -634,6 +634,7 @@
     <string name="menu_item_import_config_manually_csqtt">添加 [CSQTT]</string>
     <string name="server_lab_csqtt_peer">服务器对端 (地址:端口)</string>
     <string name="server_lab_csqtt_vk_hashes">VK 通话哈希 (逗号分隔)</string>
+    <string name="server_lab_csqtt_vk_session">VK 会话（Cookie 或令牌）</string>
     <string name="server_lab_csqtt_password">隧道密码</string>
     <string name="server_lab_csqtt_turn">TURN 服务器 (可选)</string>
     <string name="server_lab_csqtt_turn_port">TURN 端口 (可选)</string>
