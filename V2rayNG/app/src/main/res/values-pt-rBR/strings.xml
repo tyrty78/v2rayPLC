@@ -64,6 +64,10 @@
     <string name="server_lab_security">segurança</string>
     <string name="server_lab_network">Rede</string>
     <string name="server_lab_more_function">Transporte</string>
+    <string name="server_lab_csqtt_vk_login">Entrar no VK</string>
+    <string name="csqtt_vk_login_title">Entrar no VK</string>
+    <string name="csqtt_vk_login_hint">Entre na sua conta do VK. O app guarda apenas os cookies da sessão no perfil e não recebe a senha.</string>
+    <string name="csqtt_vk_login_cancel">Cancelar</string>
     <string name="server_lab_head_type">tipo de cabeçalho</string>
     <string name="server_lab_mode_type">modo gRPC</string>
     <string name="server_lab_request_host">host</string>

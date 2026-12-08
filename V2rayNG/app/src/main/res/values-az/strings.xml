@@ -638,6 +638,10 @@
     <string name="menu_item_import_config_manually_csqtt">Əlavə et [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Server peer (ünvan:port)</string>
     <string name="server_lab_csqtt_vk_session">VK sessiyası (kuki və ya token)</string>
+    <string name="server_lab_csqtt_vk_login">VK-ya daxil ol</string>
+    <string name="csqtt_vk_login_title">VK-ya giriş</string>
+    <string name="csqtt_vk_login_hint">VK hesabınıza daxil olun. Tətbiq yalnız sessiya kukilərini profilə yazır və parolu almır.</string>
+    <string name="csqtt_vk_login_cancel">Ləğv et</string>
     <string name="server_lab_csqtt_password">Tunel parolu</string>
     <string name="server_lab_csqtt_workers">İşçi sayı</string>
     <string name="server_lab_csqtt_obfs">Obfuscation</string>

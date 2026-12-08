@@ -73,6 +73,36 @@ class CsqttVkSessionTest {
     }
 
     @Test
+    fun theWebViewHeadersMergeIntoOneSetTheProfileCanStore() {
+        // CookieManager.getCookie returns one header per origin; the same cookie can appear in
+        // more than one jar, so the later origin wins and no name is duplicated.
+        val session = CsqttVkSession.mergeBrowserCookies(
+            listOf(
+                "remixsid=R1; remixlang=0",
+                "remixsid=R2; p=P1",
+                null,
+                ""
+            )
+        )
+
+        assertEquals("remixsid=R2; remixlang=0; p=P1", session)
+        assertEquals(
+            mapOf("remixsid" to "R2", "remixlang" to "0", "p" to "P1"),
+            CsqttVkSession.parseCookies(session!!)
+        )
+    }
+
+    @Test
+    fun aLoginWithoutRemixsidIsNotASession() {
+        // A half-finished login leaves at most anonymous cookies; storing them would replace a
+        // working profile with a session VK refuses to exchange.
+        assertEquals(null, CsqttVkSession.mergeBrowserCookies(listOf("remixlang=0; p=P1")))
+        assertEquals(null, CsqttVkSession.mergeBrowserCookies(listOf("remixsid=")))
+        assertEquals(null, CsqttVkSession.mergeBrowserCookies(emptyList()))
+        assertEquals(null, CsqttVkSession.mergeBrowserCookies(listOf(null, "", "  ")))
+    }
+
+    @Test
     fun theBootstrapLineIsBase64JsonTheClientReads() {
         // main.rs strips the prefix, base64-decodes it and parses {"token": …}; a plain JSON
         // payload fails with "повреждены данные Auto JS: Invalid symbol 123".

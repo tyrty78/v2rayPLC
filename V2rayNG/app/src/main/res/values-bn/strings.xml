@@ -636,6 +636,10 @@
     <string name="menu_item_import_config_manually_csqtt">যোগ করুন [CSQTT]</string>
     <string name="server_lab_csqtt_peer">সার্ভার পিয়ার (ঠিকানা:পোর্ট)</string>
     <string name="server_lab_csqtt_vk_session">VK সেশন (কুকি বা টোকেন)</string>
+    <string name="server_lab_csqtt_vk_login">VK-তে সাইন ইন করুন</string>
+    <string name="csqtt_vk_login_title">VK-তে সাইন ইন</string>
+    <string name="csqtt_vk_login_hint">আপনার VK অ্যাকাউন্টে সাইন ইন করুন। অ্যাপ শুধু সেশন কুকি প্রোফাইলে রাখে, পাসওয়ার্ড পায় না।</string>
+    <string name="csqtt_vk_login_cancel">বাতিল</string>
     <string name="server_lab_csqtt_password">টানেল পাসওয়ার্ড</string>
     <string name="server_lab_csqtt_workers">ওয়ার্কার সংখ্যা</string>
     <string name="server_lab_csqtt_obfs">অবফাস্কেশন</string>

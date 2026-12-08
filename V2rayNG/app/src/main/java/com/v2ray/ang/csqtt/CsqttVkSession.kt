@@ -71,6 +71,29 @@ object CsqttVkSession {
         raw.startsWith(TOKEN_PREFIX) && raw.length in 32..4096 && raw.none { it.isWhitespace() }
 
     /**
+     * Merges the per-origin cookie headers the in-app VK login WebView sees
+     * (`CookieManager.getCookie`, one header per origin) into the single `name=value; …` set
+     * the profile stores. Returns null while the browser is not logged in — a session without
+     * `remixsid` cannot be exchanged for a token, and returning it would replace a working
+     * profile with a useless one.
+     */
+    internal fun mergeBrowserCookies(headers: List<String?>): String? {
+        val merged = linkedMapOf<String, String>()
+        for (header in headers) {
+            for (pair in header?.split(';').orEmpty()) {
+                val eq = pair.indexOf('=')
+                if (eq <= 0) continue
+                val name = pair.substring(0, eq).trim()
+                val value = pair.substring(eq + 1).trim()
+                if (name.isEmpty() || value.isEmpty()) continue
+                merged[name] = value
+            }
+        }
+        if (merged["remixsid"].isNullOrEmpty()) return null
+        return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
+    }
+
+    /**
      * Cookies from any of the supported shapes: browser JSON export (`[{name,value},…]`),
      * Netscape `cookies.txt` (tab-separated, `#` comments skipped) or `name=value; name=value`.
      */

@@ -634,6 +634,10 @@
     <string name="menu_item_import_config_manually_csqtt">Thêm [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Peer máy chủ (địa chỉ:cổng)</string>
     <string name="server_lab_csqtt_vk_session">Phiên VK (cookie hoặc token)</string>
+    <string name="server_lab_csqtt_vk_login">Đăng nhập VK</string>
+    <string name="csqtt_vk_login_title">Đăng nhập VK</string>
+    <string name="csqtt_vk_login_hint">Đăng nhập tài khoản VK. Ứng dụng chỉ lưu cookie phiên vào hồ sơ và không nhận mật khẩu.</string>
+    <string name="csqtt_vk_login_cancel">Hủy</string>
     <string name="server_lab_csqtt_password">Mật khẩu đường hầm</string>
     <string name="server_lab_csqtt_workers">Số luồng</string>
     <string name="server_lab_csqtt_obfs">Làm rối</string>

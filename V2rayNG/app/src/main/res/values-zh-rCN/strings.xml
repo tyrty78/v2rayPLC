@@ -634,6 +634,10 @@
     <string name="menu_item_import_config_manually_csqtt">添加 [CSQTT]</string>
     <string name="server_lab_csqtt_peer">服务器对端 (地址:端口)</string>
     <string name="server_lab_csqtt_vk_session">VK 会话（Cookie 或令牌）</string>
+    <string name="server_lab_csqtt_vk_login">登录 VK</string>
+    <string name="csqtt_vk_login_title">登录 VK</string>
+    <string name="csqtt_vk_login_hint">登录您的 VK 账号。应用只把会话 Cookie 保存到配置中，不会获取密码。</string>
+    <string name="csqtt_vk_login_cancel">取消</string>
     <string name="server_lab_csqtt_password">隧道密码</string>
     <string name="server_lab_csqtt_workers">工作线程数</string>
     <string name="server_lab_csqtt_obfs">混淆</string>

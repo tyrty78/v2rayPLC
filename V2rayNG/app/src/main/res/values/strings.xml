@@ -135,6 +135,10 @@
     <string name="menu_item_import_config_manually_csqtt">Add [CSQTT]</string>
     <string name="server_lab_csqtt_peer">Server peer (address:port)</string>
     <string name="server_lab_csqtt_vk_session">VK session (cookies or token)</string>
+    <string name="server_lab_csqtt_vk_login">Sign in to VK</string>
+    <string name="csqtt_vk_login_title">Sign in to VK</string>
+    <string name="csqtt_vk_login_hint">Sign in to your VK account. The app stores only the session cookies in the profile and never sees the password.</string>
+    <string name="csqtt_vk_login_cancel">Cancel</string>
     <string name="server_lab_csqtt_password">Tunnel password</string>
     <string name="server_lab_csqtt_workers">Workers</string>
     <string name="server_lab_csqtt_obfs">Obfuscation</string>

@@ -135,6 +135,10 @@
     <string name="menu_item_import_config_manually_csqtt">Добавить CSQTT</string>
     <string name="server_lab_csqtt_peer">Пир сервера (адрес:порт)</string>
     <string name="server_lab_csqtt_vk_session">VK-сессия (cookies или токен)</string>
+    <string name="server_lab_csqtt_vk_login">Войти в VK</string>
+    <string name="csqtt_vk_login_title">Вход в VK</string>
+    <string name="csqtt_vk_login_hint">Войдите в аккаунт VK. Приложение сохранит cookies сессии в профиле и не получит пароль.</string>
+    <string name="csqtt_vk_login_cancel">Отмена</string>
     <string name="server_lab_csqtt_password">Пароль туннеля</string>
     <string name="server_lab_csqtt_workers">Воркеры</string>
     <string name="server_lab_csqtt_obfs">Обфускация</string>

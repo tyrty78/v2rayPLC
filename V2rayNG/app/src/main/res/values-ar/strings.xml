@@ -644,6 +644,10 @@
     <string name="menu_item_import_config_manually_csqtt">إضافة [CSQTT]</string>
     <string name="server_lab_csqtt_peer">نظير الخادم (العنوان:المنفذ)</string>
     <string name="server_lab_csqtt_vk_session">جلسة VK (ملفات تعريف الارتباط أو الرمز)</string>
+    <string name="server_lab_csqtt_vk_login">تسجيل الدخول إلى VK</string>
+    <string name="csqtt_vk_login_title">تسجيل الدخول إلى VK</string>
+    <string name="csqtt_vk_login_hint">سجّل الدخول إلى حساب VK. يحفظ التطبيق ملفات تعريف الارتباط للجلسة في الملف الشخصي ولا يحصل على كلمة المرور.</string>
+    <string name="csqtt_vk_login_cancel">إلغاء</string>
     <string name="server_lab_csqtt_password">كلمة مرور النفق</string>
     <string name="server_lab_csqtt_workers">عدد العمال</string>
     <string name="server_lab_csqtt_obfs">التمويه</string>

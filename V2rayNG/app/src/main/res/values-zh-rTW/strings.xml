@@ -634,6 +634,10 @@
     <string name="menu_item_import_config_manually_csqtt">新增 [CSQTT]</string>
     <string name="server_lab_csqtt_peer">伺服器對端 (位址:連接埠)</string>
     <string name="server_lab_csqtt_vk_session">VK 工作階段（Cookie 或權杖）</string>
+    <string name="server_lab_csqtt_vk_login">登入 VK</string>
+    <string name="csqtt_vk_login_title">登入 VK</string>
+    <string name="csqtt_vk_login_hint">登入您的 VK 帳號。應用程式只把工作階段 Cookie 存入設定檔，不會取得密碼。</string>
+    <string name="csqtt_vk_login_cancel">取消</string>
     <string name="server_lab_csqtt_password">隧道密碼</string>
     <string name="server_lab_csqtt_workers">工作執行緒數</string>
     <string name="server_lab_csqtt_obfs">混淆</string>

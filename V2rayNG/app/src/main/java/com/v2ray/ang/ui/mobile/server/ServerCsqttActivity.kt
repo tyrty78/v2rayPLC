@@ -1,11 +1,19 @@
 package com.v2ray.ang.ui.mobile.server
 
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.v2ray.ang.R
 import com.v2ray.ang.csqtt.CsqttOptions
+import com.v2ray.ang.csqtt.CsqttVkLoginActivity
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.ui.mobile.compose.FormDropdownField
@@ -80,6 +88,23 @@ class ServerCsqttActivity : BaseServerActivity() {
             placeholder = "vk1.a.…",
             maxLines = 3
         )
+        // VK hands out a session only to its own login page, so the profile cannot be filled
+        // with a cookie file. The WebView logs in and returns the cookie set of its own jar;
+        // the field above stays the single place the profile keeps it.
+        val context = LocalContext.current
+        val vkLoginLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val session = result.data?.getStringExtra(CsqttVkLoginActivity.EXTRA_SESSION).orEmpty()
+                if (session.isNotEmpty()) state.csqttVkSession = session
+            }
+        }
+        TextButton(onClick = {
+            vkLoginLauncher.launch(Intent(context, CsqttVkLoginActivity::class.java))
+        }) {
+            Text(stringResource(R.string.server_lab_csqtt_vk_login))
+        }
         FormTextField(
             stringResource(R.string.server_lab_csqtt_password),
             state.csqttPassword,
