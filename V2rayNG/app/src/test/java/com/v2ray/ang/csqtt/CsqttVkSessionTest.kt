@@ -103,6 +103,23 @@ class CsqttVkSessionTest {
     }
 
     @Test
+    fun theTokenExchangeCoversBothVkMirrors() {
+        // A session lives on one mirror only: the mobile login lands on vk.ru (where `p` and
+        // `remixsid` are set), a desktop cookie file belongs to vk.com. Each endpoint must
+        // carry the origin its mirror trusts, or VK answers `wrong origin`.
+        val endpoints = CsqttVkSession.tokenEndpoints()
+
+        assertEquals(listOf("https://vk.ru", "https://vk.com"), endpoints.map { it.origin })
+        assertEquals(
+            listOf(
+                "https://login.vk.ru/?act=web_token&app_id=6287487&version=1",
+                "https://login.vk.com/?act=web_token&app_id=6287487&version=1"
+            ),
+            endpoints.map { it.url }
+        )
+    }
+
+    @Test
     fun theBootstrapLineIsBase64JsonTheClientReads() {
         // main.rs strips the prefix, base64-decodes it and parses {"token": …}; a plain JSON
         // payload fails with "повреждены данные Auto JS: Invalid symbol 123".

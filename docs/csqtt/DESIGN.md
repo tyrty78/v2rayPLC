@@ -184,10 +184,33 @@ Dismissing the VK dialog stops the tunnel via `CsqttManualCaptcha.onCancelAndSto
 
 ## Credentials
 
-A profile stores the peer (`address:port`), VK call hashes and the tunnel password. VK
-hashes are obtained out-of-band (e.g. from the csqtt app or a VK call link); the plugin
-consumes them. `csqttVkAuthMode` defaults to `vkcalls`; `auto_js` (account token bootstrap)
-is not exposed in v1.
+**The VK token is obtained by the client app, never by the server.** VK disabled anonymous
+joins (`error_code=960 Call requires auth: anonymous calls are disabled`), and the durable
+credential is the cookie set of a logged-in browser session (`remixsid` is HttpOnly and only
+VK's own pages receive it), so the only place a token can be produced without moving secrets
+around is the device that logs in.
+
+- The editor's **Sign in to VK** button opens `CsqttVkLoginActivity`: a WebView that logs in
+  on VK's own page and returns the cookies of the session. It reads the site jars **and the
+  login hosts** (`login.vk.ru`, `login.vk.com`, `api.vk.ru`): VK keeps `p`, `sua` and `sui`
+  there, and `web_token` refuses a cookie set without them.
+- The profile stores that cookie set (`csqttVkSession`). At every start `CsqttVkSession`
+  mints a fresh 15-minute token from it (`login.vk.*/?act=web_token&app_id=6287487`) and hands
+  it to the client as `VK_JS_BOOTSTRAP:` on stdin; the client then runs its account path
+  (`--vk-hash-mode auto_js --vk-auth-mode auto_js`), creates its own call and takes TURN
+  credentials from it. A ready `vk1.a.…` token pasted into the field is used as it is.
+- VK has two mirrors and a session belongs to one of them, so the exchange tries `login.vk.ru`
+  (origin `https://vk.ru`) first and `login.vk.com` (origin `https://vk.com`) second; the
+  wrong one answers `wrong origin`/`unauthorized` and costs one request.
+- VK traffic must stay outside the tunnel: `CoreVpnService.configurePerAppProxy` always
+  excludes the app's own package, so the WebView login, the token exchange and the client's
+  `api.vk.ru` calls travel over the underlying network — with any profile connected, CSQTT or
+  not, and in VPN, proxy-only and root modes. No socket protection is needed because the
+  native client runs as a child of the app (same UID).
+- The server does not participate: it is a plain tunnel endpoint, never calls VK API, and the
+  app never calls the panel. The panel's own VK field and `token=` link parameter stay for
+  other csqtt clients that still join by call hash; this app ignores them, because a link
+  cannot supply the token its owner did not log in for.
 
 The editor asks for the peer, the VK session and the tunnel password only. The TURN overrides
 (`csqttTurn`, `csqttTurnPort`, `csqttCustomTurnIps`) are not edited in the form: the account

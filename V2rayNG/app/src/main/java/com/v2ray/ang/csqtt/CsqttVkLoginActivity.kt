@@ -186,12 +186,21 @@ class CsqttVkLoginActivity : ComponentActivity() {
         /** VK's own login entry point; the page decides between the web form and VK ID. */
         private const val LOGIN_URL = "https://vk.com/login"
 
-        /** Origins whose cookie jars can hold the session cookies of the login page. */
+        /**
+         * Origins whose cookie jars hold the session cookies of the login page. The login
+         * hosts matter as much as the site ones: VK keeps `p`, `sua` and `sui` on
+         * `.login.vk.ru` / `.login.vk.com`, and the web-token exchange refuses a cookie set
+         * without them. `m.vk.ru` is where the mobile login lands, `vk.com` where the desktop
+         * one starts.
+         */
         private val COOKIE_URLS = listOf(
             "https://vk.com",
             "https://m.vk.com",
+            "https://login.vk.com",
             "https://vk.ru",
-            "https://m.vk.ru"
+            "https://m.vk.ru",
+            "https://login.vk.ru",
+            "https://api.vk.ru"
         )
     }
 }

@@ -17,8 +17,12 @@ import java.util.concurrent.TimeUnit
  *
  * A user has cookies, not a token, so the profile field accepts either:
  * - a ready token (`vk1.a.…`) — used as it is;
- * - the cookies of a logged-in vk.com session (browser JSON export, Netscape `cookies.txt` or
- *   a `p=…; remixsid=…` string) — exchanged for a token through VK's own web-token endpoint.
+ * - the cookies of a logged-in VK session (browser JSON export, Netscape `cookies.txt` or a
+ *   `p=…; remixsid=…` string) — exchanged for a token through VK's own web-token endpoint.
+ *
+ * VK has two web mirrors (`vk.com` and `vk.ru`) and a session is valid on one of them only, so
+ * the exchange tries both: the in-app login renders VK's mobile page on `m.vk.ru`, while a
+ * cookie file exported from a desktop browser is usually a `vk.com` session.
  *
  * Cookies and the token are secrets: nothing here writes them to the log.
  */
@@ -27,7 +31,24 @@ object CsqttVkSession {
     /** VK Calls application id, the same one [com.v2ray.ang.csqtt.CsqttOptions.DEFAULT_CLIENT_IDS] uses. */
     private const val VK_APP_ID = "6287487"
 
-    private const val WEB_TOKEN_URL = "https://login.vk.com/?act=web_token&app_id=$VK_APP_ID&version=1"
+    /**
+     * One VK login host and the origin its web-token endpoint trusts. VK runs two mirrors:
+     * `vk.com` with `login.vk.com`, and `vk.ru` with `login.vk.ru`. A session belongs to exactly
+     * one of them — the cookies of the other mirror are not accepted, and a request from the
+     * wrong origin is answered with `wrong origin` instead of a token.
+     */
+    internal data class TokenEndpoint(val url: String, val origin: String)
+
+    /**
+     * Both mirrors, mobile first: VK's own login page sends an Android browser to `m.vk.ru`,
+     * so the in-app login almost always produces a `vk.ru` session. A session imported from a
+     * desktop browser is usually `vk.com`, hence the second entry.
+     */
+    internal fun tokenEndpoints(): List<TokenEndpoint> = listOf(
+        TokenEndpoint("https://login.vk.ru/?act=web_token&app_id=$VK_APP_ID&version=1", "https://vk.ru"),
+        TokenEndpoint("https://login.vk.com/?act=web_token&app_id=$VK_APP_ID&version=1", "https://vk.com"),
+    )
+
     private const val DESKTOP_UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -143,17 +164,31 @@ object CsqttVkSession {
         return cookies
     }
 
-    /** Exchange the session cookies for a fresh VK access token; null when VK refused. */
+    /**
+     * Exchange the session cookies for a fresh VK access token; null when VK refused on every
+     * mirror. The cookie set is the one `CookieManager` produced, so it carries the login
+     * host's own cookies (`p`, `sua`, `sui` live on `.login.vk.ru`, `remixsid` on `.vk.ru`)
+     * and no cross-mirror mixing is needed.
+     */
     private fun requestToken(cookies: Map<String, String>): String? {
         val cookieHeader = cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        for (endpoint in tokenEndpoints()) {
+            val token = requestToken(endpoint, cookieHeader)
+            if (token != null) return token
+        }
+        return null
+    }
+
+    /** One web-token call against [endpoint]; logs the refusal reason without any secret. */
+    private fun requestToken(endpoint: TokenEndpoint, cookieHeader: String): String? {
         val request = Request.Builder()
-            .url(WEB_TOKEN_URL)
+            .url(endpoint.url)
             .header("User-Agent", DESKTOP_UA)
             .header("Accept", "application/json, text/plain, */*")
-            // VK's web-token endpoint rejects a request without the VK origin, and refuses the
-            // VK ID session (type=ok_…) this request does not use.
-            .header("Origin", "https://vk.com")
-            .header("Referer", "https://vk.com/")
+            // The endpoint refuses a request without its own origin, and refuses the VK ID
+            // session (type=ok_…) this request does not use.
+            .header("Origin", endpoint.origin)
+            .header("Referer", "${endpoint.origin}/")
             .header("Cookie", cookieHeader)
             .get()
             .build()
@@ -161,7 +196,7 @@ object CsqttVkSession {
             httpClient.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful || body.isEmpty()) {
-                    LogUtil.w(AppConfig.TAG, "CSQTT: VK web token HTTP ${response.code}")
+                    LogUtil.w(AppConfig.TAG, "CSQTT: VK web token HTTP ${response.code} (${endpoint.origin})")
                     return null
                 }
                 val json = JsonParser.parseString(body)
@@ -173,13 +208,16 @@ object CsqttVkSession {
                     ?.asString
                 if (token.isNullOrBlank()) {
                     val info = obj.get("error_info")?.takeIf { it.isJsonPrimitive }?.asString
-                    LogUtil.w(AppConfig.TAG, "CSQTT: VK web token refused: ${info ?: "no access_token"}")
+                    LogUtil.w(
+                        AppConfig.TAG,
+                        "CSQTT: VK web token refused by ${endpoint.origin}: ${info ?: "no access_token"}"
+                    )
                     return null
                 }
                 token
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "CSQTT: VK web token request failed", e)
+            LogUtil.e(AppConfig.TAG, "CSQTT: VK web token request to ${endpoint.origin} failed", e)
             null
         }
     }
