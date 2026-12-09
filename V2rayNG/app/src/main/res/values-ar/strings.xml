@@ -658,4 +658,9 @@
     <string name="server_lab_csqtt_vk_auth_mode">وضع مصادقة VK</string>
     <string name="server_lab_csqtt_generation">معرف الجيل (اختياري)</string>
     <string name="server_lab_csqtt_salt">ملح الجلسة (اختياري)</string>
+    <string name="menu_item_import_config_manually_openflux">إضافة [OpenFlux]</string>
+    <string name="server_lab_of_transport">الناقل (النقل)</string>
+    <string name="server_lab_of_url">عنوان الناقل / قائمة الغرف / host:port</string>
+    <string name="server_lab_of_key">مفتاح الجلسة (متطابق على الطرفين)</string>
+    <string name="server_lab_of_key_hint">فارغ = بدون تشفير</string>
 </resources>

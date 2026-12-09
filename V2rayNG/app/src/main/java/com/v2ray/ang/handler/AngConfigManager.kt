@@ -26,6 +26,7 @@ import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
 import com.v2ray.ang.naive.NaiveFmt
 import com.v2ray.ang.olcrtc.OlcFmt
+import com.v2ray.ang.openflux.OfFmt
 import com.v2ray.ang.csqtt.CsqttFmt
 import com.v2ray.ang.trusttunnel.TtFmt
 import com.v2ray.ang.util.HttpUtil
@@ -66,6 +67,8 @@ object AngConfigManager {
             AppConfig.OLCRTC to OlcFmt::parse,
             // csqtt-proxy seam
             AppConfig.CSQTT to CsqttFmt::parse,
+            // openflux-proxy seam
+            AppConfig.OPENFLUX to OfFmt::parse,
         )
     }
 
@@ -190,6 +193,8 @@ object AngConfigManager {
                 EConfigType.OLCRTC -> OlcFmt.toUri(config)
                 // csqtt-proxy seam: CsqttFmt.toUri returns the part after "csqtt://".
                 EConfigType.CSQTT -> CsqttFmt.toUri(config)
+                // openflux-proxy seam: OfFmt.toUri returns the part after "openflux://".
+                EConfigType.OPENFLUX -> OfFmt.toUri(config)
                 else -> {}
             }
         } catch (e: Exception) {

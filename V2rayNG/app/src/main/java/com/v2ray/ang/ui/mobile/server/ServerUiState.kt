@@ -20,6 +20,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.olcrtc.OlcFmt
+import com.v2ray.ang.openflux.OfOptions
 import com.v2ray.ang.util.JsonUtil
 
 class ServerUiState(
@@ -122,7 +123,11 @@ class ServerUiState(
     csqttCaptchaMode: String = "",
     csqttVkAuthMode: String = "",
     csqttGeneration: String = "",
-    csqttSalt: String = ""
+    csqttSalt: String = "",
+    // openflux-proxy seam
+    ofTransport: String = "",
+    ofUrl: String = "",
+    ofKey: String = ""
 ) {
     var configType by mutableStateOf(configType)
     var remarks by mutableStateOf(remarks)
@@ -225,6 +230,10 @@ class ServerUiState(
     var csqttClientIds by mutableStateOf(csqttClientIds)
     var csqttCaptchaMode by mutableStateOf(csqttCaptchaMode)
     var csqttVkAuthMode by mutableStateOf(csqttVkAuthMode)
+    // openflux-proxy seam
+    var ofTransport by mutableStateOf(ofTransport)
+    var ofUrl by mutableStateOf(ofUrl)
+    var ofKey by mutableStateOf(ofKey)
     var csqttGeneration by mutableStateOf(csqttGeneration)
     var csqttSalt by mutableStateOf(csqttSalt)
 
@@ -247,6 +256,9 @@ class ServerUiState(
         val isTrustTunnel = configType == EConfigType.TRUSTTUNNEL
         // olcrtc-proxy seam: OLCRTC keeps its endpoint in dedicated olc* fields.
         val isOlc = configType == EConfigType.OLCRTC
+        // openflux-proxy seam: OPENFLUX keeps its carrier in dedicated of* fields; server is
+        // the carrier host for the profile list only.
+        val isOpenFlux = configType == EConfigType.OPENFLUX
         // csqtt-proxy seam: CSQTT keeps its endpoint in dedicated csqtt* fields.
         val isCsqtt = configType == EConfigType.CSQTT
         // csqtt edits one peer endpoint; the list caption keeps showing its host:port.
@@ -261,6 +273,7 @@ class ServerUiState(
             // csqtt-proxy seam: likewise, server/serverPort mirror the editable peer endpoint.
             server = when {
                 isOlc -> OlcFmt.displayServer(olcRoom)
+                isOpenFlux -> OfOptions.displayServer(ofTransport, ofUrl)
                 isCsqtt -> csqttEndpoint?.first ?: csqttPeer.trim()
                 else -> address
             },
@@ -369,7 +382,11 @@ class ServerUiState(
             csqttCaptchaMode = if (isCsqtt) csqttCaptchaMode.nullIfBlank() else null,
             csqttVkAuthMode = if (isCsqtt) csqttVkAuthMode.nullIfBlank() else null,
             csqttGeneration = if (isCsqtt) csqttGeneration.toLongOrNull() else null,
-            csqttSalt = if (isCsqtt) csqttSalt.nullIfBlank() else null
+            csqttSalt = if (isCsqtt) csqttSalt.nullIfBlank() else null,
+            // openflux-proxy seam
+            ofTransport = if (isOpenFlux) ofTransport.nullIfBlank() else null,
+            ofUrl = if (isOpenFlux) ofUrl.nullIfBlank() else null,
+            ofKey = if (isOpenFlux) ofKey.nullIfBlank() else null
         )
     }
 
@@ -487,7 +504,11 @@ class ServerUiState(
                 csqttCaptchaMode = initialConfig.csqttCaptchaMode ?: "",
                 csqttVkAuthMode = initialConfig.csqttVkAuthMode ?: "",
                 csqttGeneration = initialConfig.csqttGeneration?.toString() ?: "",
-                csqttSalt = initialConfig.csqttSalt ?: ""
+                csqttSalt = initialConfig.csqttSalt ?: "",
+                // openflux-proxy seam
+                ofTransport = initialConfig.ofTransport ?: "",
+                ofUrl = initialConfig.ofUrl ?: "",
+                ofKey = initialConfig.ofKey ?: ""
             )
 
         fun from(

@@ -28,6 +28,7 @@ import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.naive.NaiveProxy
 import com.v2ray.ang.trusttunnel.TtProcess
 import com.v2ray.ang.olcrtc.OlcProcess
+import com.v2ray.ang.openflux.OfProcess
 import com.v2ray.ang.csqtt.CsqttAnchorConfig
 import com.v2ray.ang.csqtt.CsqttProcess
 import com.v2ray.ang.csqtt.CsqttTunnelSample
@@ -221,6 +222,10 @@ object CoreServiceManager {
         // joins a WebRTC conference (tens of seconds), so its readiness is reported from its own
         // thread instead of blocking this start path on the main thread.
         OlcProcess.start(service) { e -> reportOlcNotReady(service, guid, e) }
+        // openflux-proxy seam: bring up the OpenFlux client before the core connects. It opens
+        // its SOCKS listener only after the carrier reaches the exit node, so readiness is
+        // reported from its own thread instead of blocking this start path.
+        OfProcess.start(service) { e -> reportOlcNotReady(service, guid, e) }
         coreController.startLoop(result.content, tunFd)
 
         if (!isRunning()) {
@@ -415,6 +420,8 @@ object CoreServiceManager {
         TtProcess.stop()
         // olcrtc-proxy seam: stop the olcrtc client(s) alongside the core.
         OlcProcess.stop()
+        // openflux-proxy seam: stop the OpenFlux client alongside the core.
+        OfProcess.stop()
         // csqtt-proxy seam: stop the csqtt client alongside the core.
         CsqttProcess.stop()
 

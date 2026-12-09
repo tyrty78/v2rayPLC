@@ -652,4 +652,9 @@
     <string name="server_lab_csqtt_vk_auth_mode">VK auth rejimi</string>
     <string name="server_lab_csqtt_generation">Nəsil ID (istəyə bağlı)</string>
     <string name="server_lab_csqtt_salt">Sessiya duzu (istəyə bağlı)</string>
+    <string name="menu_item_import_config_manually_openflux">[OpenFlux] əlavə et</string>
+    <string name="server_lab_of_transport">Daşıyıcı (nəql)</string>
+    <string name="server_lab_of_url">Carrier URL / otaq siyahısı / host:port</string>
+    <string name="server_lab_of_key">Sessiya açarı (hər iki tərəfdə eyni)</string>
+    <string name="server_lab_of_key_hint">boş = şifrələmə yoxdur</string>
 </resources>

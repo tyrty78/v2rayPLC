@@ -141,6 +141,15 @@ data class ProfileItem(
     var csqttVkAuthMode: String? = null,
     var csqttGeneration: Long? = null,
     var csqttSalt: String? = null,
+
+    // openflux-proxy seam: OpenFlux carrier fields (nullable, backward-compatible gson).
+    // server/serverPort hold the carrier host (display only); ofTransport is OpenFlux's own
+    // --transport value, ofUrl the carrier resource (Telemost link, document URL, Mail.ru
+    // weblink, Cups room list, or host:port for the direct carrier) and ofKey the optional
+    // session secret shared with the exit node (a secret, never logged).
+    var ofTransport: String? = null,
+    var ofUrl: String? = null,
+    var ofKey: String? = null,
 ) {
 
     companion object {

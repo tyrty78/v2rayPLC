@@ -12,6 +12,7 @@ import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.naive.NaiveOutbound
 import com.v2ray.ang.olcrtc.OlcOutbound
+import com.v2ray.ang.openflux.OfOutbound
 import com.v2ray.ang.trusttunnel.TtOutbound
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
@@ -42,6 +43,8 @@ object CoreOutboundBuilder {
             EConfigType.TRUSTTUNNEL -> TtOutbound.build(profileItem)
             // olcrtc-proxy seam: local SOCKS hop to the olcrtc client process.
             EConfigType.OLCRTC -> OlcOutbound.build(profileItem)
+            // openflux-proxy seam: local SOCKS hop to the OpenFlux client process.
+            EConfigType.OPENFLUX -> OfOutbound.build(profileItem)
             // csqtt-proxy seam: csqtt owns the VPN TUN and is not a SOCKS hop, so Xray runs
             // only as a lifecycle anchor for this profile. It has no outbound that a group
             // member or chain hop could route through, and a bare freedom here would send

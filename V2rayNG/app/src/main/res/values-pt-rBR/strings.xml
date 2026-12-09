@@ -597,4 +597,9 @@
     <string name="action_back">Voltar</string>
     <string name="action_more">Mais</string>
     <string name="action_clear">Limpar</string>
+    <string name="menu_item_import_config_manually_openflux">Adicionar [OpenFlux]</string>
+    <string name="server_lab_of_transport">Transportadora (transporte)</string>
+    <string name="server_lab_of_url">URL da transportadora / lista de salas / host:port</string>
+    <string name="server_lab_of_key">Chave de sessão (igual nos dois lados)</string>
+    <string name="server_lab_of_key_hint">vazio = sem criptografia</string>
 </resources>

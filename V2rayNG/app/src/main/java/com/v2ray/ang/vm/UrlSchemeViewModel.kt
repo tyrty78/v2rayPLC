@@ -30,7 +30,9 @@ class UrlSchemeViewModel(application: Application) : BaseViewModel(application) 
                 Intent.ACTION_VIEW -> if (
                     uri?.scheme.equals("tt", ignoreCase = true) ||
                     uri?.scheme.equals("olcrtc", ignoreCase = true) ||
-                    uri?.scheme.equals("csqtt", ignoreCase = true)
+                    uri?.scheme.equals("csqtt", ignoreCase = true) ||
+                    // openflux-proxy seam: openflux://<transport>?url=... carries it too.
+                    uri?.scheme.equals("openflux", ignoreCase = true)
                 ) {
                     source.dataString
                 } else when (uri?.host) {

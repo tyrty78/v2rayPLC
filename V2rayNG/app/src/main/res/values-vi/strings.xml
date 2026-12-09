@@ -648,4 +648,9 @@
     <string name="server_lab_csqtt_vk_auth_mode">Chế độ xác thực VK</string>
     <string name="server_lab_csqtt_generation">ID thế hệ (tùy chọn)</string>
     <string name="server_lab_csqtt_salt">Salt phiên (tùy chọn)</string>
+    <string name="menu_item_import_config_manually_openflux">Thêm [OpenFlux]</string>
+    <string name="server_lab_of_transport">Nhà mạng (giao thức)</string>
+    <string name="server_lab_of_url">URL nhà mạng / danh sách phòng / host:port</string>
+    <string name="server_lab_of_key">Khóa phiên (giống nhau hai đầu)</string>
+    <string name="server_lab_of_key_hint">trống = không mã hóa</string>
 </resources>

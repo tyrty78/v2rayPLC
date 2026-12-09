@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name">
+
+        <!-- SagerNet native-plugin contract: advertises the executable OpenFlux
+             binary staged in nativeLibraryDir (libopenflux.so per ABI). -->
+        <provider
+            android:name=".NativePluginProvider"
+            android:authorities="com.v2ray.ang.plc.plugin.openflux.nativeplugin"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.nekohasekai.sagernet.plugin.ACTION_NATIVE_PLUGIN" />
+            </intent-filter>
+            <meta-data
+                android:name="io.nekohasekai.sagernet.plugin.id"
+                android:value="openflux-plugin" />
+        </provider>
+    </application>
+
+</manifest>

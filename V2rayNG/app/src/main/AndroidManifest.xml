@@ -139,6 +139,11 @@
             android:name=".ui.mobile.server.ServerOlcActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <!-- openflux-proxy seam -->
+        <activity
+            android:name=".ui.mobile.server.ServerOpenFluxActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <!-- csqtt-proxy seam -->
         <activity
             android:name=".ui.mobile.server.ServerCsqttActivity"
@@ -266,6 +271,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="olcrtc" />
+            </intent-filter>
+            <!-- openflux-proxy seam: openflux://<transport>?url=... deep links. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="openflux" />
             </intent-filter>
             <!-- csqtt-proxy seam: csqtt://<peer>?<params>#<remarks> deep links. -->
             <intent-filter>

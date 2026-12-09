@@ -648,4 +648,9 @@
     <string name="server_lab_csqtt_vk_auth_mode">VK 授权模式</string>
     <string name="server_lab_csqtt_generation">世代 ID (可选)</string>
     <string name="server_lab_csqtt_salt">会话盐 (可选)</string>
+    <string name="menu_item_import_config_manually_openflux">添加 [OpenFlux]</string>
+    <string name="server_lab_of_transport">承载（传输）</string>
+    <string name="server_lab_of_url">承载 URL / 房间列表 / host:port</string>
+    <string name="server_lab_of_key">会话密钥（两端相同）</string>
+    <string name="server_lab_of_key_hint">留空 = 不加密</string>
 </resources>
