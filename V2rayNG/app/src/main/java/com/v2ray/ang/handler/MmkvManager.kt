@@ -25,6 +25,7 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
@@ -265,7 +266,13 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
+        val profile = JsonUtil.fromJsonSafe(json, ProfileItem::class.java) ?: return null
+        // A payload written by a build that knows a profile type this build no longer has
+        // decodes with a null enum: Gson leaves an unknown constant null instead of failing.
+        // Report it as unreadable so a type-less profile never reaches the UI, the core
+        // config or the group merge, and so the index cleanup can drop its payload.
+        val configType: EConfigType? = profile.configType
+        return profile.takeIf { configType != null }
     }
 
 

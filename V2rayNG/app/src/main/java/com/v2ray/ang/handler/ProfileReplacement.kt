@@ -1,6 +1,7 @@
 package com.v2ray.ang.handler
 
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isGroupType
 
 internal object ProfileReplacement {
@@ -86,9 +87,16 @@ internal object ProfileReplacement {
             .mapTo(hashSetOf()) { it.configType to it.remarks }
 
         return replacedProfiles.filter { (_, profile) ->
-            profile != null &&
-                    profile.configType.isGroupType() &&
-                    (profile.configType to profile.remarks) !in importedGroups
+            if (profile == null) {
+                return@filter false
+            }
+            // A payload from a build whose profile type this one no longer has decodes with a
+            // null enum (Gson leaves an unknown constant null), so the type must be read as
+            // nullable here; such a profile is neither kept nor a group.
+            val type: EConfigType? = profile.configType
+            type != null &&
+                    type.isGroupType() &&
+                    (type to profile.remarks) !in importedGroups
         }.keys.toList()
     }
 

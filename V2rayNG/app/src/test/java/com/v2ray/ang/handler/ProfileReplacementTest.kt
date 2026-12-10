@@ -166,6 +166,23 @@ class ProfileReplacementTest {
         assertEquals(listOf("hand-made", "hand-made-chain"), result)
     }
 
+    @Test
+    fun `drops a profile whose type this build no longer has`() {
+        // A payload written by a build that shipped a profile type since removed decodes with a
+        // null enum: Gson leaves the unknown constant null. It must not abort the group merge.
+        val removedType = com.google.gson.Gson().fromJson(
+            """{"configType":"OPENFLUX","remarks":"carrier"}""",
+            ProfileItem::class.java,
+        )
+
+        val result = ProfileReplacement.findKeptGroups(
+            replacedProfiles = linkedMapOf("removed" to removedType, "node" to profile(remarks = "node")),
+            profiles = listOf(profile(remarks = "node")),
+        )
+
+        assertEquals(emptyList<String>(), result)
+    }
+
     private fun group(type: EConfigType, remarks: String) = ProfileItem.create(type).apply {
         this.remarks = remarks
     }
