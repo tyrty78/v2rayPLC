@@ -33,9 +33,7 @@ internal enum class ImportMenuAction(@StringRes val labelRes: Int, val action: M
     // olcrtc-proxy seam
     Olc(R.string.menu_item_import_config_manually_olcrtc, MainAction.ImportManually(EConfigType.OLCRTC.value)),
     // csqtt-proxy seam
-    Csqtt(R.string.menu_item_import_config_manually_csqtt, MainAction.ImportManually(EConfigType.CSQTT.value)),
-    // openflux-proxy seam
-    OpenFlux(R.string.menu_item_import_config_manually_openflux, MainAction.ImportManually(EConfigType.OPENFLUX.value))
+    Csqtt(R.string.menu_item_import_config_manually_csqtt, MainAction.ImportManually(EConfigType.CSQTT.value))
 }
 
 enum class MainMoreMenuAction(@StringRes val labelRes: Int) {

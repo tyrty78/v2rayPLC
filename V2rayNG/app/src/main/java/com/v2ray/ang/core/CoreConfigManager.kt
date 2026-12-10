@@ -20,7 +20,6 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.naive.NaiveRuntime
 import com.v2ray.ang.olcrtc.OlcRuntime
-import com.v2ray.ang.openflux.OfRuntime
 import com.v2ray.ang.trusttunnel.TtRuntime
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
@@ -55,8 +54,6 @@ object CoreConfigManager {
             TtRuntime.reset()
             // olcrtc-proxy seam: clear staged olcrtc endpoints likewise.
             OlcRuntime.reset()
-            // openflux-proxy seam: clear staged OpenFlux endpoints likewise.
-            OfRuntime.reset()
             val configContext = CoreConfigContextBuilder.build(context, guid)
                 ?: return ConfigResult(
                     status = false,

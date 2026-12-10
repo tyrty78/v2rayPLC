@@ -31,10 +31,6 @@ enum class EConfigType(val value: Int, val protocolScheme: String) {
     // scheme "csqtt://"; CsqttFmt.toUri emits the part after the scheme and shareConfig
     // prepends protocolScheme. csqtt is a packet-level TUN tunnel (not a SOCKS hop).
     CSQTT(113, AppConfig.CSQTT),
-    // openflux-proxy seam: fork-local stable id (114), outside upstream ranges. Single share
-    // scheme "openflux://"; OfFmt.toUri emits the part after the scheme and shareConfig
-    // prepends protocolScheme. OpenFlux is a socks hop, like trusttunnel/olcrtc.
-    OPENFLUX(114, AppConfig.OPENFLUX),
     POLICYGROUP(101, AppConfig.CUSTOM),
     PROXYCHAIN(102, AppConfig.CUSTOM),
     CUSTOM_OUTBOUND(103, AppConfig.CUSTOM);

@@ -654,9 +654,4 @@
     <string name="action_more">Ещё</string>
     <string name="action_clear">Очистить</string>
     <string name="connection_connected_tv">Соединено</string>
-    <string name="menu_item_import_config_manually_openflux">Добавить [OpenFlux]</string>
-    <string name="server_lab_of_transport">Транспорт (carrier)</string>
-    <string name="server_lab_of_url">URL carrier-а / список комнат / host:port</string>
-    <string name="server_lab_of_key">Ключ сессии (одинаковый на обоих концах)</string>
-    <string name="server_lab_of_key_hint">пусто = без шифрования</string>
 </resources>

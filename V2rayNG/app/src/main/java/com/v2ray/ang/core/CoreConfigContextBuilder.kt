@@ -12,7 +12,6 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.olcrtc.OlcOptions
-import com.v2ray.ang.openflux.OfOptions
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
@@ -224,13 +223,6 @@ object CoreConfigContextBuilder {
     internal fun profileReachesOutbound(profile: ProfileItem): Boolean {
         if (profile.configType == EConfigType.OLCRTC) {
             return !profile.olcKey.isNullOrBlank() && OlcOptions.rooms(profile).isNotEmpty()
-        }
-        // openflux-proxy seam: the carrier resource is the endpoint and `server` is display only;
-        // the direct carrier additionally needs the session secret both peers share.
-        if (profile.configType == EConfigType.OPENFLUX) {
-            if (OfOptions.url(profile).isBlank()) return false
-            return OfOptions.transport(profile) != OfOptions.DIRECT_TRANSPORT ||
-                OfOptions.key(profile) != null
         }
         val server = profile.server
         if (server.isNullOrBlank()) return false

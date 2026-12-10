@@ -650,9 +650,4 @@
     <string name="server_lab_csqtt_vk_auth_mode">VK অথ মোড</string>
     <string name="server_lab_csqtt_generation">জেনারেশন ID (ঐচ্ছিক)</string>
     <string name="server_lab_csqtt_salt">সেশন সল্ট (ঐচ্ছিক)</string>
-    <string name="menu_item_import_config_manually_openflux">[OpenFlux] যোগ করুন</string>
-    <string name="server_lab_of_transport">ক্যারিয়ার (পরিবহন)</string>
-    <string name="server_lab_of_url">ক্যারিয়ার URL / রুম তালিকা / host:port</string>
-    <string name="server_lab_of_key">সেশন কী (উভয় পাশে একই)</string>
-    <string name="server_lab_of_key_hint">খালি = এনক্রিপশন নেই</string>
 </resources>

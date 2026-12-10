@@ -38,7 +38,6 @@ import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
 import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
 import com.v2ray.ang.ui.mobile.server.ServerNaiveActivity
 import com.v2ray.ang.ui.mobile.server.ServerOlcActivity
-import com.v2ray.ang.ui.mobile.server.ServerOpenFluxActivity
 import com.v2ray.ang.ui.mobile.server.ServerCsqttActivity
 import com.v2ray.ang.ui.mobile.server.ServerTrustTunnelActivity
 import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
@@ -215,8 +214,6 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.TRUSTTUNNEL.value -> Intent(this, ServerTrustTunnelActivity::class.java)
             // olcrtc-proxy seam
             EConfigType.OLCRTC.value -> Intent(this, ServerOlcActivity::class.java)
-            // openflux-proxy seam
-            EConfigType.OPENFLUX.value -> Intent(this, ServerOpenFluxActivity::class.java)
             // csqtt-proxy seam
             EConfigType.CSQTT.value -> Intent(this, ServerCsqttActivity::class.java)
             else -> Intent(this, ServerHttpActivity::class.java).apply {
@@ -269,8 +266,6 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.TRUSTTUNNEL -> ServerTrustTunnelActivity::class.java
             // olcrtc-proxy seam
             EConfigType.OLCRTC -> ServerOlcActivity::class.java
-            // openflux-proxy seam
-            EConfigType.OPENFLUX -> ServerOpenFluxActivity::class.java
             // csqtt-proxy seam
             EConfigType.CSQTT -> ServerCsqttActivity::class.java
             else -> ServerHttpActivity::class.java

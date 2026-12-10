@@ -651,9 +651,4 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
-    <string name="menu_item_import_config_manually_openflux">Add [OpenFlux]</string>
-    <string name="server_lab_of_transport">Carrier (transport)</string>
-    <string name="server_lab_of_url">Carrier URL / room list / host:port</string>
-    <string name="server_lab_of_key">Session key (both peers)</string>
-    <string name="server_lab_of_key_hint">empty = no encryption</string>
 </resources>

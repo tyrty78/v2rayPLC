@@ -650,9 +650,4 @@
     <string name="server_lab_csqtt_vk_auth_mode">حالت احراز VK</string>
     <string name="server_lab_csqtt_generation">شناسه نسل (اختیاری)</string>
     <string name="server_lab_csqtt_salt">نمک نشست (اختیاری)</string>
-    <string name="menu_item_import_config_manually_openflux">افزودن [OpenFlux]</string>
-    <string name="server_lab_of_transport">حامل (انتقال)</string>
-    <string name="server_lab_of_url">نشانی حامل / فهرست اتاق / host:port</string>
-    <string name="server_lab_of_key">کلید نشست (یکسان در دو طرف)</string>
-    <string name="server_lab_of_key_hint">خالی = بدون رمزگذاری</string>
 </resources>
