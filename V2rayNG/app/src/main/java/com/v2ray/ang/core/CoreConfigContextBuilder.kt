@@ -301,7 +301,7 @@ object CoreConfigContextBuilder {
 
         rulesetItems
             .asSequence()
-            .filter { it.enabled }
+            .filter { it.appliesToAllApps }
             .filter { !it.domain.isNullOrEmpty() }
             .forEach { rule ->
                 val normalizedOutboundTag = when (rule.outboundTag) {
@@ -321,7 +321,7 @@ object CoreConfigContextBuilder {
     }
 
     private fun calculateRoutingRegionForDns(): String? {
-        val rulesetItems = MmkvManager.decodeRoutingRulesets()?.filter { it.enabled } ?: return null
+        val rulesetItems = MmkvManager.decodeRoutingRulesets()?.filter { it.appliesToAllApps } ?: return null
         if (rulesetItems.size < 2) {
             return null
         }

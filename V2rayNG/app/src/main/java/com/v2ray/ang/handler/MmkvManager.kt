@@ -25,6 +25,7 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
@@ -272,7 +273,11 @@ object MmkvManager {
         // Report it as unreadable so a type-less profile never reaches the UI, the core
         // config or the group merge, and so the index cleanup can drop its payload.
         val configType: EConfigType? = profile.configType
-        return profile.takeIf { configType != null }
+        if (configType == null) return null
+        if (configType == EConfigType.POLICYGROUP) {
+            profile.policyGroupType = BalancerStrategyType.normalizeStoredValue(profile.policyGroupType)
+        }
+        return profile
     }
 
 
@@ -779,9 +784,9 @@ object MmkvManager {
      * @param assetid The asset ID.
      * @param assetItem The asset item.
      */
-    fun encodeAsset(assetid: String, assetItem: AssetUrlItem) {
+    fun encodeAsset(assetid: String, assetItem: AssetUrlItem): Boolean {
         val key = assetid.ifBlank { Utils.getUuid() }
-        assetStorage.encode(key, JsonUtil.toJson(assetItem))
+        return assetStorage.encode(key, JsonUtil.toJson(assetItem))
     }
 
     /**

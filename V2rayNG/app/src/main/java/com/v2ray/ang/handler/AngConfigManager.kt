@@ -28,6 +28,7 @@ import com.v2ray.ang.naive.NaiveFmt
 import com.v2ray.ang.olcrtc.OlcFmt
 import com.v2ray.ang.csqtt.CsqttFmt
 import com.v2ray.ang.trusttunnel.TtFmt
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -208,7 +209,7 @@ object AngConfigManager {
      */
     fun importBatchConfig(server: String?, subid: String, append: Boolean): Pair<Int, Int> {
         return try {
-            var count = parseBatchConfig(Utils.decode(server), subid, append)
+            var count = parseBatchConfig(Base64Util.decode(server), subid, append)
             if (count <= 0) {
                 count = parseBatchConfig(server, subid, append)
             }
@@ -218,7 +219,7 @@ object AngConfigManager {
 
             var countSub = parseBatchSubscription(server)
             if (countSub <= 0) {
-                countSub = parseBatchSubscription(Utils.decode(server))
+                countSub = parseBatchSubscription(Base64Util.decode(server))
             }
             if (countSub > 0) {
                 updateConfigViaSubAll()
@@ -315,7 +316,7 @@ object AngConfigManager {
      * Commits parsed profiles before removing the profiles they replace.
      *
      * @param configs The parsed profiles to save.
-     * @param subid The subscription ID.
+     * @param subid The subscription ID; blank for an import without a subscription, which replaces nothing.
      * @param append Whether to append to the existing server list.
      */
     private fun commitProfiles(
@@ -336,7 +337,8 @@ object AngConfigManager {
             profiles = keyToProfile,
             rawConfigs = rawConfigs,
             subscriptionId = subid,
-            append = append,
+            // A blank subid stores into the default group, whose profiles no subscription can restore.
+            append = append || subid.isBlank(),
         )
     }
 
@@ -647,7 +649,7 @@ object AngConfigManager {
      * @return The number of configurations parsed.
      */
     private fun parseConfigViaSub(server: String?, subid: String, append: Boolean): Int {
-        var count = parseBatchConfig(Utils.decode(server), subid, append)
+        var count = parseBatchConfig(Base64Util.decode(server), subid, append)
         if (count <= 0) {
             count = parseBatchConfig(server, subid, append)
         }

@@ -165,6 +165,10 @@
     <string name="menu_item_add_file">إضافة ملفات</string>
     <string name="menu_item_add_url">إضافة URL</string>
     <string name="menu_item_scan_qrcode">مسح رمز QR</string>
+    <string name="action_start_scan">بدء المسح</string>
+    <string name="action_stop_scan">إيقاف المسح</string>
+    <string name="action_torch">مصباح</string>
+    <string name="action_select_image">اختيار صورة</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">تنزيل الملفات</string>
     <string name="title_user_asset_add_url">إضافة عنوان URL للأصل</string>
@@ -211,11 +215,13 @@
     <string name="summary_pref_auto_sort_after_test">قد لا تكون نتائج الاختبار دقيقة؛</string>
 
     <string name="title_mux_settings">إعدادات Mux</string>
-    <string name="title_pref_mux_enabled">تمكين Mux</string>
-    <string name="summary_pref_mux_enabled">أسرع، لكن قد يتسبب في اتصال غير مستقر\nتخصيص كيفية التعامل مع TCP و UDP و QUIC أدناه</string>
-    <string name="title_pref_mux_concurrency">اتصالات TCP（النطاق من -1 إلى 1024）</string>
-    <string name="title_pref_mux_xudp_concurrency">اتصالات XUDP（النطاق من -1 إلى 1024）</string>
-    <string name="title_pref_mux_xudp_quic">التعامل مع QUIC في نفق mux</string>
+    <string name="server_lab_mux_enabled">تمكين Mux</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">الحد الأقصى للاتصالات الداخلية TCP</string>
+    <string name="server_lab_mux_max_reuse_times">الحد الأقصى لمرات إعادة استخدام TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">الحد الأقصى للاتصالات الداخلية XUDP</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">الحد الأقصى لمرات إعادة استخدام XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">التعامل مع UDP/443 في نفق mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رفض</item>
         <item>سماح</item>
@@ -351,6 +357,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">نسخ</string>
     <string name="logcat_clear">مسح</string>
+    <string name="logcat_update">تحديث</string>
     <string name="logcat_share">مشاركة السجل</string>
     <string name="title_service_restart">إعادة تشغيل الخدمة</string>
     <string name="title_del_all_config">حذف جميع الإعدادات</string>

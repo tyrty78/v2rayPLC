@@ -207,11 +207,13 @@
     <string name="summary_pref_auto_sort_after_test">Os resultados do teste podem não ser precisos;</string>
 
     <string name="title_mux_settings">Definições de Mux</string>
-    <string name="title_pref_mux_enabled">Ativar Mux</string>
-    <string name="summary_pref_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo a forma de lidar com TCP, UDP e QUIC</string>
-    <string name="title_pref_mux_concurrency">Ligações TCP (intervalo de -1 a 1024)</string>
-    <string name="title_pref_mux_xudp_concurrency">Ligações XUDP (intervalo de -1 a 1024)</string>
-    <string name="title_pref_mux_xudp_quic">Tratamento do QUIC no túnel mux</string>
+    <string name="server_lab_mux_enabled">Ativar Mux</string>
+    <string name="server_lab_summary_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo a forma de lidar com TCP, UDP e QUIC</string>
+    <string name="server_lab_mux_max_inner_conns">Ligações TCP (intervalo de -1 a 1024)</string>
+    <string name="server_lab_mux_max_reuse_times">Vezes máximas de reutilização TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Ligações XUDP (intervalo de -1 a 1024)</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Vezes máximas de reutilização XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Tratamento do QUIC no túnel mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>
@@ -343,6 +345,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">Copiar</string>
     <string name="logcat_clear">Limpar</string>
+    <string name="logcat_update">Atualizar</string>
     <string name="logcat_share">Partilhar log</string>
     <string name="title_service_restart">Reiniciar serviço</string>
     <string name="title_del_all_config">Eliminar configurações</string>
@@ -569,6 +572,10 @@
     <string name="acc_remove">Remover membro da cadeia de proxy</string>
     <string name="acc_add_member">Adicionar membro à cadeia de proxy</string>
     <string name="acc_start_scanner">Iniciar leitor de QR</string>
+    <string name="action_start_scan">Iniciar leitura</string>
+    <string name="action_stop_scan">Parar leitura</string>
+    <string name="action_torch">Lanterna</string>
+    <string name="action_select_image">Selecionar imagem</string>
     <string name="acc_stop_scanner">Parar leitor de QR</string>
     <string name="acc_turn_torch_on">Ligar lanterna</string>
     <string name="acc_turn_torch_off">Desligar lanterna</string>

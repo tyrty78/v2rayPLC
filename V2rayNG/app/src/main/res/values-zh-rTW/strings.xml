@@ -165,6 +165,10 @@
     <string name="menu_item_add_file">新增檔案</string>
     <string name="menu_item_add_url">新增 URL</string>
     <string name="menu_item_scan_qrcode">掃描 QR Code</string>
+    <string name="action_start_scan">開始掃描</string>
+    <string name="action_stop_scan">停止掃描</string>
+    <string name="action_torch">手電筒</string>
+    <string name="action_select_image">選擇圖片</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">下載檔案</string>
     <string name="title_user_asset_add_url">新增資源 URL</string>
@@ -211,11 +215,13 @@
     <string name="summary_pref_auto_sort_after_test">測試結果可能不準確</string>
 
     <string name="title_mux_settings">Mux 設定</string>
-    <string name="title_pref_mux_enabled">啟用 Mux 多路復用</string>
-    <string name="summary_pref_mux_enabled">速度更快，但可能導致連線不穩定。\n可在下方自訂 TCP、UDP 和 QUIC 的處理方式。</string>
-    <string name="title_pref_mux_concurrency">TCP 多工子連線數（可填 -1 至 1024）</string>
-    <string name="title_pref_mux_xudp_concurrency">XUDP 多工子連線數（可填 -1 至 1024）</string>
-    <string name="title_pref_mux_xudp_quic">QUIC 流量處理方式</string>
+    <string name="server_lab_mux_enabled">啟用 Mux 多路復用</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">TCP 最大內部連線數</string>
+    <string name="server_lab_mux_max_reuse_times">TCP 最大重複使用次數</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">XUDP 最大內部連線數</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">XUDP 最大重複使用次數</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">UDP/443 流量處理方式</string>
     <string-array name="mux_xudp_quic_entries">
         <item>拒絕</item>
         <item>允許</item>
@@ -351,6 +357,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">複製</string>
     <string name="logcat_clear">清除</string>
+    <string name="logcat_update">更新</string>
     <string name="logcat_share">分享日誌</string>
     <string name="title_service_restart">重新啟動服務</string>
     <string name="title_del_all_config">刪除所有設定</string>

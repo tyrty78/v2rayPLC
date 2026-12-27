@@ -75,7 +75,7 @@ class CoreConfigManagerNaiveUdpTest {
             )
         )
         c.outbounds.add(
-            V2rayConfig.OutboundBean(protocol = "dns", tag = "dns-out", settings = null, streamSettings = null, mux = null)
+            V2rayConfig.OutboundBean(protocol = "dns", tag = "dns-out", settings = null, streamSettings = null)
         )
         CoreConfigManager.applyNaiveUdpRouting(true, doh, c)
         assertEquals(1, c.routing.rules.count { it.outboundTag == "dns-out" && it.port == "53" })

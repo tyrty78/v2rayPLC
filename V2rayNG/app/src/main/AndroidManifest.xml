@@ -89,6 +89,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.tv.server.TvOutboundEditorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
             android:name=".ui.mobile.server.ServerVmessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
@@ -192,7 +196,14 @@
             android:name=".ui.mobile.ScannerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.scanner.TvScannerActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.LogcatActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.logcat.TvLogcatActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.RoutingSettingActivity"
@@ -310,13 +321,26 @@
             android:name=".ui.mobile.CheckUpdateActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.updates.TvCheckUpdateActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.BackupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.backup.TvBackupActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.AboutActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.about.TvAboutActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.TranslatorsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.about.TvTranslatorsActivity"
             android:exported="false" />
 
         <service

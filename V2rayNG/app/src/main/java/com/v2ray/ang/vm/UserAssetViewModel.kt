@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.GitHubRelease
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.UrlFetchProxy
 import com.v2ray.ang.dto.entities.AssetUrlCache
@@ -14,6 +15,8 @@ import com.v2ray.ang.extension.concatUrl
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
+import com.v2ray.ang.util.HttpUtil.DownloadResult
+import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
@@ -212,6 +215,22 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         onProgress: (suspend (String) -> Unit)? = null
     ): GeoDownloadResult {
         val snapshot = uiState.value.assets
+        val source = geoFilesSource.value
+        val latest = String.format(AppConfig.GITHUB_DOWNLOAD_URL, source)
+        // Fetch through the core's local proxy first, then retry directly if the tunnel is down.
+        val proxiesToTry = if (proxy.isDirect) listOf(UrlFetchProxy.DIRECT) else listOf(proxy, UrlFetchProxy.DIRECT)
+        fun requests(url: String) = proxiesToTry.map {
+            UrlContentRequest(url, proxy = it, proxyUsername = proxyUsername, proxyPassword = proxyPassword)
+        }
+
+        // A published release can be missing its assets. Look up the previous release only once per update.
+        val previousRelease by lazy(LazyThreadSafetyMode.NONE) {
+            val api = "https://api.github.com/repos/$source/releases?per_page=5"
+            requests(api).firstNotNullOfOrNull { request ->
+                val json = HttpUtil.getUrlContent(request) ?: return@firstNotNullOfOrNull null
+                JsonUtil.fromJsonSafe(json, Array<GitHubRelease>::class.java)
+            }?.filterNot { it.prerelease }?.getOrNull(1)
+        }
         var successCount = 0
         val failures = mutableListOf<String>()
 
@@ -220,8 +239,14 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                 val item = cache.assetUrl
                 _uiState.value = _uiState.value.copy(downloadingItem = item.remarks)
                 onProgress?.invoke(item.remarks)
-                val proxiesToTry = if (proxy.isDirect) listOf(UrlFetchProxy.DIRECT) else listOf(proxy, UrlFetchProxy.DIRECT)
-                if (proxiesToTry.any { tryDownload(item, extDir, it, proxyUsername, proxyPassword) }) {
+                var result = tryDownload(item.remarks, extDir, requests(item.url))
+                if (result == DownloadResult.NotFound && item.locked == true &&
+                    item.url == latest.concatUrl(item.remarks)
+                ) {
+                    val url = previousRelease?.assets?.firstOrNull { it.name == item.remarks }?.browserDownloadUrl
+                    if (url != null) result = tryDownload(item.remarks, extDir, requests(url))
+                }
+                if (result == DownloadResult.Success) {
                     successCount++
                 } else {
                     failures.add(item.remarks)
@@ -234,38 +259,25 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         return GeoDownloadResult(successCount, failures.size, failures)
     }
 
-    private fun tryDownload(
-        item: AssetUrlItem,
-        extDir: File,
-        proxy: UrlFetchProxy,
-        proxyUsername: String? = null,
-        proxyPassword: String? = null
-    ): Boolean {
-        val targetTemp = File(extDir, item.remarks + "_temp")
-        val target = File(extDir, item.remarks)
+    private fun tryDownload(name: String, extDir: File, requests: List<UrlContentRequest>): DownloadResult {
+        val temp = File(extDir, name + "_temp")
+        var result = DownloadResult.Failure
         try {
-            if (
-                HttpUtil.downloadToFile(
-                    UrlContentRequest(
-                        url = item.url,
-                        timeout = 15000,
-                        proxy = proxy,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    targetTemp
-                )
-            ) {
-                if (!replaceAssetFile(targetTemp, target)) {
-                    LogUtil.e(AppConfig.TAG, "Failed to replace geo file: ${item.remarks}")
-                    return false
+            for (request in requests) {
+                when (HttpUtil.downloadToFile(request, temp)) {
+                    DownloadResult.Success -> {
+                        if (replaceAssetFile(temp, File(extDir, name))) return DownloadResult.Success
+                        LogUtil.e(AppConfig.TAG, "Failed to replace geo file: $name")
+                        return DownloadResult.Failure
+                    }
+                    DownloadResult.NotFound -> result = DownloadResult.NotFound
+                    DownloadResult.Failure -> Unit
                 }
-                return true
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to download geo file: ${item.remarks}", e)
+            LogUtil.e(AppConfig.TAG, "Failed to download geo file: $name", e)
         }
-        return false
+        return result
     }
 
     internal fun replaceAssetFile(temp: File, target: File): Boolean {
