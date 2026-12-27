@@ -74,7 +74,7 @@ sha256sum -c SHA256SUMS.txt
 3. Import a profile. The app queries the plugin at connect time and reports a clear error when it is missing.
 
 The server side of OlcRTC is installed separately from the app. See
-[Installing the v2rayPLC OlcRTC server on Linux](doc/olcrtc-server-install.md) / [по-русски](doc/olcrtc-server-install.ru.md).
+[Installing the v2rayPLC OlcRTC server on Linux](docs/olcrtc/olcrtc-server-install.md) / [по-русски](docs/olcrtc/olcrtc-server-install.ru.md).
 
 ## Build from source
 

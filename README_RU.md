@@ -74,7 +74,7 @@ sha256sum -c SHA256SUMS.txt
 3. Импортируйте профиль. При подключении приложение обращается к плагину и выдаёт понятную ошибку, если его нет.
 
 Серверная часть OlcRTC устанавливается отдельно от приложения. См.
-[установку сервера v2rayPLC OlcRTC на Linux](doc/olcrtc-server-install.ru.md) / [English](doc/olcrtc-server-install.md).
+[установку сервера v2rayPLC OlcRTC на Linux](docs/olcrtc/olcrtc-server-install.ru.md) / [English](docs/olcrtc/olcrtc-server-install.md).
 
 ## Сборка из исходников
 

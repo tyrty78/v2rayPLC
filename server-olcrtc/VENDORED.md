@@ -9,8 +9,8 @@ one binary) used by the `olcrtc` v2rayNG plugin. Build it and run the binary as
 в режиме `mode: srv` на VPS.
 
 * Install guide / инструкция по установке:
-  [`../doc/olcrtc-server-install.md`](../doc/olcrtc-server-install.md),
-  [`../doc/olcrtc-server-install.ru.md`](../doc/olcrtc-server-install.ru.md)
+  [`../docs/olcrtc/olcrtc-server-install.md`](../docs/olcrtc/olcrtc-server-install.md),
+  [`../docs/olcrtc/olcrtc-server-install.ru.md`](../docs/olcrtc/olcrtc-server-install.ru.md)
 * Build / сборка: `GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o olcrtc ./cmd/olcrtc`
 * Settings / настройки: [`docs/settings.md`](docs/settings.md)
 * Config reference / справочник конфига: [`docs/configuration.md`](docs/configuration.md)

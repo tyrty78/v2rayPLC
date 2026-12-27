@@ -8,9 +8,9 @@ transport and carries their traffic out to the Internet.
 
 The server and client are the same Go program. Only `mode:` differs: `srv` for
 the server, `cnc` for a client. The server sources are in
-[`server-olcrtc/`](../server-olcrtc) in this repository. They are an upstream
+[`server-olcrtc/`](../../server-olcrtc) in this repository. They are an upstream
 olcrtc tree with the fork's local changes described in
-[`VENDORED.md`](../server-olcrtc/VENDORED.md) and summarized in section 10.
+[`VENDORED.md`](../../server-olcrtc/VENDORED.md) and summarized in section 10.
 
 The APKs in the GitHub releases are Android client files. There is no prebuilt
 Linux server binary in the releases; build it from source with the commands
@@ -51,7 +51,7 @@ v2rayPLC / standalone olcrtc client
 |------|---------------|
 | Linux host | 64-bit x86_64 or arm64 VPS with systemd and sudo/root access, about 1 vCPU / 512 MB RAM. The tunnel is light at 30 fps; allow roughly 1 GB of free disk while building with Go. |
 | Network | Outbound TCP and UDP to the call provider and its TURN/STUN servers, plus DNS. A public IP is recommended, but NAT with STUN/TURN can work. No fixed inbound port is required. |
-| Go | Go 1.26.3 or newer if you build on the VPS (the exact lower bound is the `go` directive in [`go.mod`](../server-olcrtc/go.mod)). The example below uses 1.26.5. Cross-compiling from another machine also needs Go 1.26.3+. |
+| Go | Go 1.26.3 or newer if you build on the VPS (the exact lower bound is the `go` directive in [`go.mod`](../../server-olcrtc/go.mod)). The example below uses 1.26.5. Cross-compiling from another machine also needs Go 1.26.3+. |
 | Call account and room | A room in Telemost, Jitsi or WB Stream. No extra OlcRTC account is needed. |
 | Shared secret | 32 random bytes written as 64 hex characters. Both the server and every client need the same value. |
 | Client | The v2rayPLC Android app with `plugin-olcrtc`, or a standalone `olcrtc` client built from the same source. |
@@ -286,7 +286,7 @@ need a moderator/account token in `auth.token` on both sides; it does not work
 in the normal guest flow.
 
 More ready configurations for every provider/transport pair are in
-[`server-olcrtc/docs/examples/server/`](../server-olcrtc/docs/examples/server/).
+[`server-olcrtc/docs/examples/server/`](../../server-olcrtc/docs/examples/server/).
 
 ### 5.4 File permissions
 
@@ -599,7 +599,7 @@ bandwidth, not for one client per process.
 ## 10. Fork-specific server behavior and tuning
 
 The `server-olcrtc` tree used here is not stock upstream olcrtc. Its local
-changes, listed in [`VENDORED.md`](../server-olcrtc/VENDORED.md), include:
+changes, listed in [`VENDORED.md`](../../server-olcrtc/VENDORED.md), include:
 
 - **Longer cold-start windows.** For `vp8channel`, the client handshake window
   is 180 seconds and the control-stream liveness timeout is raised to 120
