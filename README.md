@@ -73,6 +73,9 @@ sha256sum -c SHA256SUMS.txt
 2. Install the plugin APK for each transport you intend to use.
 3. Import a profile. The app queries the plugin at connect time and reports a clear error when it is missing.
 
+The server side of OlcRTC is installed separately from the app. See
+[Installing the v2rayPLC OlcRTC server on Linux](doc/olcrtc-server-install.md) / [по-русски](doc/olcrtc-server-install.ru.md).
+
 ## Build from source
 
 Requirements: JDK 21, Android SDK with build-tools matching the Gradle/AGP versions in
